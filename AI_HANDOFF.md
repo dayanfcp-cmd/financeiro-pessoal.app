@@ -13,6 +13,21 @@ Este arquivo é o caderno de passagem entre os agentes de IA que trabalham no pr
 
 ---
 
+## 2026-11-29 — Claude
+
+**Tarefa:** Descobrir por que o deploy da Vercel quebrava (main e PR #1 Controle de TVs).
+
+**Diagnóstico:** desde 2026-09-01 todo build falhava em `AtividadesV2Client.tsx`: `ActivityPeriod` não importado e chave `periodo` duplicada no update da edição. A duplicação vinha do workflow `.github/workflows/integrate-activity-panel.yml`, que reescrevia o arquivo via Python a cada push na main (substituição não idempotente). Produção estava servindo um "rebuild" antigo.
+
+**Alterações (branch `fix/build-vercel`, commit `f5bc0ec`):**
+- `AtividadesV2Client.tsx`: import de `ActivityPeriod`; removido `periodo,periodo`.
+- Removido o workflow que reescrevia código. **Não recriar** patch automático de código por Action.
+- Novo `middleware.ts` (Next 15): renova sessão Supabase e manda para `/entrar` quem não está logado (públicas: `/entrar`, `/api/auth/*`). O README citava `proxy.ts`, que não existia.
+
+**Pendências:** merge na main; rebase do PR #1 (Controle de TVs) — ele força o módulo para todos os usuários, ignorando `modulos`; schema do Supabase não está versionado no repo (sem pasta `supabase/migrations`).
+
+---
+
 ## 2026-08-29 — ChatGPT
 
 **Tarefa:** Corrigir lentidão ao abrir Atividades para Anna e remover perfil Dayan duplicado.
