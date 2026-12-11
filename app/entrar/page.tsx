@@ -37,15 +37,26 @@ function EntrarPageConteudo() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErro(null); setAviso(null); setCarregando(true);
-    const res = await fetch("/api/auth/resolve-login", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ identifier }),
-    });
-    const data = await res.json();
-    if (!res.ok) { setCarregando(false); setErro(data.error || "Usuário ou e-mail não encontrado."); return; }
-    const { error } = await supabase.auth.signInWithPassword({ email: data.email, password: senha });
+    // E-mail completo: login direto no navegador, como sempre foi.
+    if (identifier.includes("@")) {
+      const { error } = await supabase.auth.signInWithPassword({ email: identifier.trim().toLowerCase(), password: senha });
+      setCarregando(false);
+      if (error) { setErro(traduzErro(error.message)); return; }
+      router.replace("/"); router.refresh();
+      return;
+    }
+    // Nome de usuário: o servidor acha o e-mail e faz o login, sem expor o e-mail.
+    try {
+      const res = await fetch("/api/auth/entrar", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier, senha }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { setCarregando(false); setErro(traduzErro(data.error || "Não foi possível entrar agora.")); return; }
+    } catch {
+      setCarregando(false); setErro("Sem conexão com o servidor. Tente de novo."); return;
+    }
     setCarregando(false);
-    if (error) { setErro(traduzErro(error.message)); return; }
     router.replace("/"); router.refresh();
   }
 

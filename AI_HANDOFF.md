@@ -13,6 +13,21 @@ Este arquivo é o caderno de passagem entre os agentes de IA que trabalham no pr
 
 ---
 
+## 2026-12-11 — Claude
+
+**Tarefa:** Login com nome de usuário ("dayan") dava "Usuário ou e-mail não encontrado" em produção.
+
+**Diagnóstico:** `/api/auth/resolve-login` buscava `profiles.username` com a service role e devolvia 404 com a mesma mensagem para qualquer falha (erro de chave/banco, perfil duplicado, perfil ausente), escondendo a causa. A rota também entregava o e-mail de qualquer username a quem perguntasse, sem login. Causa exata em produção não confirmada (provável: SUPABASE_SERVICE_ROLE_KEY de produção errada/trocada; alternativa: username do perfil alterado ou duplicado).
+
+**Alterações:**
+- Removida `app/api/auth/resolve-login/route.ts` (vazava e-mail).
+- Nova `app/api/auth/entrar/route.ts`: login por username feito no servidor (acha o e-mail com service role, `signInWithPassword` no client SSR, sessão vai nos cookies). E-mail nunca volta ao navegador. Usuário inexistente e senha errada dão a mesma mensagem. Falha de configuração (chave ausente, erro do banco, username duplicado, perfil sem login) é registrada no log da Vercel com prefixo `[entrar]` e mostra "Não foi possível verificar o seu usuário agora".
+- `app/entrar/page.tsx`: e-mail completo continua com login direto no navegador; username vai para `/api/auth/entrar`.
+
+**Pendências/riscos:** se aparecer "Não foi possível verificar o seu usuário agora", ver o log `[entrar]` na Vercel e conferir a SUPABASE_SERVICE_ROLE_KEY de Production (e redeploy após trocar).
+
+---
+
 ## 2026-11-29 — Claude
 
 **Tarefa:** Descobrir por que o deploy da Vercel quebrava (main e PR #1 Controle de TVs).
