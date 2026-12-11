@@ -217,16 +217,16 @@ function ContaCard({
             {k.pix_copia_cola ? " · Pix" : k.linha_digitavel ? " · boleto" : ""}
           </div>
         </div>
-        <div className="text-right">
+        <div className="text-right flex-none">
           <div className="text-[15px] font-extrabold num">{fmtBRL(Number(k.valor))}</div>
         </div>
-        <Icon name="chev" className={`w-4 h-4 text-[var(--muted)] transition-transform ${aberto ? "rotate-90" : ""}`} />
+        <Icon name="chev" className={`w-4 h-4 flex-none text-[var(--muted)] transition-transform ${aberto ? "rotate-90" : ""}`} />
       </button>
 
       {aberto && (
-        <div className="mt-3 pl-[46px] flex flex-col gap-2">
+        <div className="mt-3 pl-[46px] flex flex-col gap-2 min-w-0">
           {k.beneficiario && (
-            <div className="text-[12px] text-[var(--muted)]">
+            <div className="text-[12px] text-[var(--muted)] break-words">
               Recebedor: <span className="font-semibold text-[var(--ink)]">{k.beneficiario}</span>
             </div>
           )}

@@ -20,7 +20,14 @@ export function Shell({
   views: Record<Tab, React.ReactNode>;
   abaInicial?: Tab;
 }) {
-  const [tab, setTab] = useState<Tab>(abaInicial);
+  const [tab, setTabState] = useState<Tab>(abaInicial);
+
+  // Troca de aba sempre volta ao topo; sem isso a aba nova abria no meio da
+  // rolagem da anterior e a tela "pulava".
+  function setTab(t: Tab) {
+    setTabState(t);
+    if (typeof window !== "undefined") window.scrollTo({ top: 0 });
+  }
   const router = useRouter();
 
   async function handleSair() {
@@ -38,9 +45,9 @@ export function Shell({
   ];
 
   return (
-    <div className="md:flex md:max-w-[1180px] md:mx-auto md:min-h-screen md:shadow-[0_0_44px_rgba(76,60,150,0.10)]">
+    <div className="w-full md:flex md:max-w-[1180px] md:mx-auto md:min-h-[100dvh] md:bg-[var(--bg)] md:shadow-[0_0_44px_rgba(76,60,150,0.10)]">
       {/* menu lateral — desktop */}
-      <aside className="hidden md:flex md:flex-col md:w-[250px] md:flex-none bg-white border-r border-[var(--line)] px-4 py-6 gap-1 sticky top-0 h-screen">
+      <aside className="hidden md:flex md:flex-col md:w-[250px] md:flex-none bg-white border-r border-[var(--line)] px-4 py-6 gap-1 sticky top-0 h-[100dvh]">
         <div className="flex items-center gap-2.5 px-2 pb-5 font-extrabold text-[15.5px] tracking-tight">
           <span className="w-[30px] h-[30px] rounded-[9px] brand-gradient grid place-items-center text-white">
             <Icon name="carteira" className="w-[17px] h-[17px]" />
@@ -80,7 +87,7 @@ export function Shell({
       </aside>
 
       {/* app */}
-      <div className="flex-1 flex flex-col min-h-screen md:min-h-0">
+      <div className="flex-1 min-w-0 flex flex-col min-h-[100dvh] md:min-h-0">
         <div className="sticky top-0 z-20 bg-[var(--bg)] px-5 pt-[calc(env(safe-area-inset-top)+14px)] pb-2 md:px-8 md:pt-6">
           <div className="flex items-center justify-between md:hidden mb-1.5">
             <button onClick={() => router.push("/")} className="w-8 h-8 rounded-full bg-white border border-[var(--line)] grid place-items-center">
@@ -91,33 +98,33 @@ export function Shell({
             Minha vida financeira
           </div>
           <div className="flex items-center justify-between mt-0.5">
-            <h1 className="text-[22px] md:text-[26px] font-extrabold tracking-tight">{mesLabel}</h1>
-            <div className="flex gap-1.5">
+            <h1 className="text-[22px] md:text-[26px] font-extrabold tracking-tight truncate">{mesLabel}</h1>
+            <div className="flex gap-1.5 flex-none">
               <button
                 onClick={() => onMudarMes(-1)}
                 aria-label="Mês anterior"
-                className="w-[34px] h-[34px] rounded-full border border-[var(--line)] bg-white grid place-items-center"
+                className="w-[34px] h-[34px] rounded-full border border-[var(--line)] bg-white grid place-items-center text-[var(--muted)] hover:text-[var(--ink)] active:scale-95 transition"
               >
-                ‹
+                <Icon name="chev" className="w-4 h-4 rotate-180" />
               </button>
               <button
                 onClick={() => onMudarMes(1)}
                 aria-label="Próximo mês"
-                className="w-[34px] h-[34px] rounded-full border border-[var(--line)] bg-white grid place-items-center"
+                className="w-[34px] h-[34px] rounded-full border border-[var(--line)] bg-white grid place-items-center text-[var(--muted)] hover:text-[var(--ink)] active:scale-95 transition"
               >
-                ›
+                <Icon name="chev" className="w-4 h-4" />
               </button>
             </div>
           </div>
         </div>
 
-        <main className="flex-1 overflow-y-auto px-4 pb-32 md:px-8 md:pb-16">
-          <div className="md:max-w-[760px]">{views[tab]}</div>
+        <main className="flex-1 min-w-0 px-4 pb-32 md:px-8 md:pb-16">
+          <div key={tab} className="w-full min-w-0 md:max-w-[760px] fade-in">{views[tab]}</div>
         </main>
 
         {/* nav inferior — mobile */}
         <nav
-          className="md:hidden fixed left-0 right-0 bottom-0 z-30 bg-white border-t border-[var(--line)] flex max-w-[460px] mx-auto"
+          className="md:hidden fixed left-0 right-0 bottom-0 z-30 bg-white/95 backdrop-blur border-t border-[var(--line)] flex max-w-[460px] mx-auto"
           style={{ height: "calc(64px + env(safe-area-inset-bottom))", paddingBottom: "env(safe-area-inset-bottom)" }}
         >
           <TabButton it={itens[0]} active={tab === "inicio"} onClick={() => setTab("inicio")} />

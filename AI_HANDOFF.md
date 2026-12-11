@@ -15,6 +15,29 @@ Este arquivo é o caderno de passagem entre os agentes de IA que trabalham no pr
 
 ## 2026-12-11 — Claude
 
+**Tarefa:** App "esticando e desesticando" ao trocar de aba; melhorar design e corrigir bugs (branch `fix/layout-estavel-design`).
+
+**Causas encontradas:**
+- Barra de rolagem aparecia e sumia conforme a aba tinha conteúdo curto ou longo, mudando a largura da página no computador.
+- Itens flex sem `min-w-0` e grid `1.55fr 1fr` (sem `minmax(0, …)`) deixavam texto longo (nomes, valores, recebedor) alargar a página.
+- Campos com fonte menor que 16px fazem o iPhone dar zoom ao tocar e a tela fica ampliada.
+- Trocar de aba mantinha a rolagem da aba anterior (tela "pulava").
+
+**Alterações:**
+- `app/globals.css`: `scrollbar-gutter: stable`, `overflow-x: clip` em html/body, `text-size-adjust: 100%`, campos com 16px no celular, utilitários `.card`, `.no-scrollbar`, `.fade-in`.
+- `Shell.tsx`: `min-w-0`, `100dvh`, volta ao topo ao trocar de aba, setas de mês com ícone SVG, nav inferior translúcida.
+- `AtividadesV2Client.tsx`: agora tem as duas visões (menu lateral no computador, barra inferior no celular), botão Sair no cabeçalho (o `LogoutButton` flutuante saiu da página), selo de período duplicado removido, classe quebrada `border-[#E9E7F5` corrigida, editar/excluir com ícones, menu "Adiantar" posicionado na linha, Semana abre no dia de São Paulo, emoji do microfone trocado por ícone.
+- `UsuariosClient.tsx`: emojis trocados por ícones (regra do dono: nada de emoji).
+- `Sheet.tsx`: no computador uma faixa da gaveta fechada aparecia no canto; agora some de verdade.
+- `AppClient.tsx` e `ContasDoMes.tsx`: `min-w-0`/`truncate`/`flex-none` nas linhas, grid com `minmax(0,…)`, saldo com tamanho fluido.
+- `components/icons.tsx`: ícones `editar`, `lixeira`, `microfone`, `camera`.
+
+**Pendências:** `AtividadesClient.tsx` e `ImportarFaturaForm.tsx` continuam sem uso (podem ser apagados). Página de Usuários ainda é coluna única no computador.
+
+---
+
+## 2026-12-11 — Claude
+
 **Tarefa:** Central de contas do mês na tela A Pagar (Pix copia e cola, código de barras, contas fixas, entrada por e-mail e aviso no celular).
 
 **Alterações (branch `feat/central-contas`):**

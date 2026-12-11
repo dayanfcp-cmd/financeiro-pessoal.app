@@ -18,8 +18,9 @@ export function Sheet({
         }`}
       />
       <div
-        className={`fixed left-0 right-0 bottom-0 z-50 max-w-[460px] mx-auto md:right-8 md:left-auto md:bottom-8 bg-white rounded-t-[24px] md:rounded-[20px] px-5 pt-2 max-h-[92vh] overflow-y-auto transition-transform duration-[260ms] ${
-          open ? "translate-y-0" : "translate-y-full"
+        aria-hidden={!open}
+        className={`fixed left-0 right-0 bottom-0 z-50 w-full max-w-[460px] mx-auto md:right-8 md:left-auto md:bottom-8 bg-white rounded-t-[24px] md:rounded-[20px] md:shadow-2xl px-5 pt-2 max-h-[92dvh] md:max-h-[calc(100dvh-64px)] overflow-y-auto overflow-x-hidden overscroll-contain transition-[transform,visibility] duration-[260ms] ${
+          open ? "translate-y-0 visible" : "translate-y-[calc(100%+48px)] invisible"
         }`}
         style={{ paddingBottom: "calc(24px + env(safe-area-inset-bottom))" }}
       >

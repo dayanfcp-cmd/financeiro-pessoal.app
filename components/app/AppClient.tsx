@@ -189,12 +189,12 @@ export function AppClient({
 
   const views = {
     inicio: (
-      <div className="grid grid-cols-1 md:grid-cols-[1.55fr_1fr] gap-[18px] items-start">
+      <div className="pt-2 grid grid-cols-1 md:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] gap-[18px] items-start">
         <div className="md:col-span-2 brand-gradient text-white rounded-[24px] p-[22px] shadow-[0_16px_34px_rgba(76,49,201,0.28)] relative overflow-hidden">
           <div className="absolute -right-11 -top-11 w-[170px] h-[170px] rounded-full" style={{ background: "radial-gradient(circle, #ffffff33, transparent 70%)" }} />
           <div className="text-[13px] text-violet-100/80 font-semibold">Saldo disponível</div>
-          <div className="text-[40px] font-extrabold tracking-tight num mt-1 mb-0.5">{fmtBRL(saldoReal)}</div>
-          <div className="text-[12.5px] text-violet-200/70">{accounts.filter(a=>a.tipo!=="cartao").map(a=>a.nome).join(" · ") || "Nenhuma conta cadastrada"}</div>
+          <div className="text-[clamp(30px,9vw,40px)] font-extrabold tracking-tight num mt-1 mb-0.5 break-words">{fmtBRL(saldoReal)}</div>
+          <div className="text-[12.5px] text-violet-200/70 truncate">{accounts.filter(a=>a.tipo!=="cartao").map(a=>a.nome).join(" · ") || "Nenhuma conta cadastrada"}</div>
         </div>
 
         <div className="md:col-span-2 grid grid-cols-2 gap-[10px]">
@@ -211,11 +211,11 @@ export function AppClient({
                 const vis = visualDaCategoria(cat?.parentNome ?? cat?.nome);
                 return (
                   <div key={k.id} className="flex items-center gap-3 py-3 px-1 border-b border-[var(--line)] last:border-0">
-                    <span className="w-[30px] h-[30px] rounded-[10px] grid place-items-center bg-[var(--surface-2)]" style={{ color: vis.cor }}>
+                    <span className="w-[30px] h-[30px] flex-none rounded-[10px] grid place-items-center bg-[var(--surface-2)]" style={{ color: vis.cor }}>
                       <Icon name={vis.icone} className="w-[19px] h-[19px]" />
                     </span>
-                    <div className="flex-1">
-                      <div className="text-[14.5px] font-semibold">{k.nome}</div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[14.5px] font-semibold truncate">{k.nome}</div>
                       <div className="text-[12px] text-[var(--muted)] mt-0.5">vence {fmtDataCurta(k.data_vencimento)} · <span className="num">{fmtBRL(k.valor)}</span></div>
                     </div>
                   </div>
@@ -234,14 +234,14 @@ export function AppClient({
                 const pct = Math.round((valor / (totalDespesas || 1)) * 100);
                 return (
                   <div key={nome} className="py-[11px] px-1 border-b border-[var(--line)] last:border-0">
-                    <div className="flex justify-between text-[14px] mb-[7px]">
-                      <span className="font-semibold flex items-center gap-2">
-                        <span className="w-[30px] h-[30px] rounded-[10px] grid place-items-center bg-[var(--surface-2)]" style={{ color: vis.cor }}>
+                    <div className="flex justify-between items-center gap-2 text-[14px] mb-[7px]">
+                      <span className="font-semibold flex items-center gap-2 min-w-0">
+                        <span className="w-[30px] h-[30px] flex-none rounded-[10px] grid place-items-center bg-[var(--surface-2)]" style={{ color: vis.cor }}>
                           <Icon name={vis.icone} className="w-[19px] h-[19px]" />
                         </span>
-                        {nome}
+                        <span className="truncate">{nome}</span>
                       </span>
-                      <span className="num">{fmtBRL(valor)}</span>
+                      <span className="num flex-none">{fmtBRL(valor)}</span>
                     </div>
                     <div className="h-2 rounded-full bg-[var(--surface-2)] overflow-hidden">
                       <div className="h-full rounded-full" style={{ width: `${pct}%`, background: vis.cor }} />
@@ -296,7 +296,7 @@ export function AppClient({
               <div className="brand-gradient text-white rounded-[18px] p-[18px] shadow-[0_14px_30px_rgba(76,49,201,0.26)] mb-3.5">
                 <div className="text-[13px] text-violet-200/80 font-semibold">{conta?.nome}</div>
                 <div className="text-[30px] font-extrabold num mt-1.5 mb-0.5 tracking-tight">{fmtBRL(fat)}</div>
-                <div className="flex justify-between text-[12px] text-violet-200/70 mt-2.5">
+                <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-[12px] text-violet-200/70 mt-2.5">
                   <span>Fatura atual</span>
                   <span>fecha dia {c.dia_fechamento ?? "—"} · vence dia {c.dia_vencimento ?? "—"}</span>
                 </div>
@@ -305,7 +305,7 @@ export function AppClient({
                     <div className="h-[9px] rounded-full bg-white/20 overflow-hidden mt-3">
                       <div className="h-full rounded-full bg-white" style={{ width: `${usoPct}%` }} />
                     </div>
-                    <div className="flex justify-between text-[11.5px] text-violet-200/70 mt-1.5">
+                    <div className="flex flex-wrap justify-between gap-x-3 text-[11.5px] text-violet-200/70 mt-1.5">
                       <span>Usado {fmtBRL(fat)}</span>
                       <span>Disponível {fmtBRL(Math.max(0, c.limite - fat))}</span>
                     </div>
@@ -352,11 +352,11 @@ export function AppClient({
         <div className="bg-white rounded-[20px] shadow-[0_2px_4px_rgba(76,60,150,0.05),0_14px_34px_rgba(76,60,150,0.09)] p-[18px] mb-5">
           {accounts.map((c) => (
             <div key={c.id} className="flex items-center gap-3 py-[13px] px-1 border-b border-[var(--line)] last:border-0">
-              <span className="w-[30px] h-[30px] rounded-[10px] grid place-items-center bg-[var(--surface-2)] text-[var(--brand)]">
+              <span className="w-[30px] h-[30px] flex-none rounded-[10px] grid place-items-center bg-[var(--surface-2)] text-[var(--brand)]">
                 <Icon name={c.tipo === "carteira" ? "carteira" : c.tipo === "cartao" ? "cartoes" : "banco"} className="w-[19px] h-[19px]" />
               </span>
-              <div className="flex-1">
-                <div className="text-[14.5px] font-semibold">{c.nome}</div>
+              <div className="flex-1 min-w-0">
+                <div className="text-[14.5px] font-semibold truncate">{c.nome}</div>
                 <div className="text-[12px] text-[var(--muted)] capitalize">{c.tipo}</div>
               </div>
             </div>
@@ -460,21 +460,21 @@ export function AppClient({
 
 function Pill({ label, valor, cor }: { label: string; valor: string; cor: string }) {
   return (
-    <div className="bg-white rounded-2xl p-3 shadow-[0_2px_4px_rgba(76,60,150,0.05),0_14px_34px_rgba(76,60,150,0.09)]">
+    <div className="min-w-0 bg-white rounded-2xl p-3 shadow-[0_2px_4px_rgba(76,60,150,0.05),0_14px_34px_rgba(76,60,150,0.09)]">
       <div className="text-[11.5px] text-[var(--muted)] font-semibold flex items-center gap-1.5">
         <span className="w-[7px] h-[7px] rounded-full inline-block" style={{ background: cor }} />
         {label}
       </div>
-      <div className="text-[16.5px] font-extrabold mt-1.5 num" style={{ color: cor }}>{valor}</div>
+      <div className="text-[16.5px] font-extrabold mt-1.5 num truncate" style={{ color: cor }}>{valor}</div>
     </div>
   );
 }
 
 function SecH({ title, right }: { title: string; right?: string }) {
   return (
-    <div className="flex items-baseline justify-between mx-1 mb-2.5">
-      <h2 className="text-[15px] font-extrabold tracking-tight">{title}</h2>
-      {right && <span className="text-[12px] text-[var(--muted)]">{right}</span>}
+    <div className="flex items-baseline justify-between gap-3 mx-1 mb-2.5">
+      <h2 className="text-[15px] font-extrabold tracking-tight truncate">{title}</h2>
+      {right && <span className="text-[12px] text-[var(--muted)] flex-none">{right}</span>}
     </div>
   );
 }
@@ -494,14 +494,14 @@ function EmptyState({ titulo, sub }: { titulo: string; sub: string }) {
 function MaisLinha({ icon, titulo, sub }: { icon: string; titulo: string; sub: string }) {
   return (
     <div className="flex items-center gap-3 py-[13px] px-1 border-b border-[var(--line)] last:border-0 opacity-90">
-      <span className="w-[30px] h-[30px] rounded-[10px] grid place-items-center bg-[var(--surface-2)] text-[var(--brand)]">
+      <span className="w-[30px] h-[30px] flex-none rounded-[10px] grid place-items-center bg-[var(--surface-2)] text-[var(--brand)]">
         <Icon name={icon} className="w-[19px] h-[19px]" />
       </span>
-      <div className="flex-1">
-        <div className="text-[14.5px] font-semibold">{titulo}</div>
-        <div className="text-[12px] text-[var(--muted)]">{sub}</div>
+      <div className="flex-1 min-w-0">
+        <div className="text-[14.5px] font-semibold truncate">{titulo}</div>
+        <div className="text-[12px] text-[var(--muted)] truncate">{sub}</div>
       </div>
-      <Icon name="chev" className="w-[18px] h-[18px] text-[var(--muted)]" />
+      <Icon name="chev" className="flex-none w-[18px] h-[18px] text-[var(--muted)]" />
     </div>
   );
 }
@@ -509,14 +509,14 @@ function MaisLinha({ icon, titulo, sub }: { icon: string; titulo: string; sub: s
 function MaisLinhaAtivo({ icon, titulo, sub }: { icon: string; titulo: string; sub: string }) {
   return (
     <div className="flex items-center gap-3 py-[13px] px-1 border-b border-[var(--line)] last:border-0">
-      <span className="w-[30px] h-[30px] rounded-[10px] grid place-items-center bg-[var(--brand-soft)] text-[var(--brand)]">
+      <span className="w-[30px] h-[30px] flex-none rounded-[10px] grid place-items-center bg-[var(--brand-soft)] text-[var(--brand)]">
         <Icon name={icon} className="w-[19px] h-[19px]" />
       </span>
-      <div className="flex-1">
-        <div className="text-[14.5px] font-semibold">{titulo}</div>
-        <div className="text-[12px] text-[var(--muted)]">{sub}</div>
+      <div className="flex-1 min-w-0">
+        <div className="text-[14.5px] font-semibold truncate">{titulo}</div>
+        <div className="text-[12px] text-[var(--muted)] truncate">{sub}</div>
       </div>
-      <Icon name="chev" className="w-[18px] h-[18px] text-[var(--brand)]" />
+      <Icon name="chev" className="flex-none w-[18px] h-[18px] text-[var(--brand)]" />
     </div>
   );
 }
@@ -526,14 +526,14 @@ function TxRow({ t, nomeOrigem, label }: { t: Transaction; nomeOrigem: string; l
     const isSaida = (t.descricao_original ?? "").includes("(saída)");
     return (
       <div className="flex items-center gap-3 py-3 px-1 border-b border-[var(--line)] last:border-0">
-        <span className="w-[30px] h-[30px] rounded-[10px] grid place-items-center bg-[var(--surface-2)] text-[var(--muted)]">
+        <span className="w-[30px] h-[30px] flex-none rounded-[10px] grid place-items-center bg-[var(--surface-2)] text-[var(--muted)]">
           <Icon name="transferencia" className="w-[19px] h-[19px]" />
         </span>
         <div className="flex-1 min-w-0">
           <div className="text-[14.5px] font-semibold">Transferência interna</div>
           <div className="text-[12px] text-[var(--muted)] mt-0.5">{isSaida ? "saída" : "entrada"} · {nomeOrigem}</div>
         </div>
-        <div className="text-[15px] font-extrabold num text-[var(--muted)]">{fmtBRL(t.valor)}</div>
+        <div className="flex-none text-[15px] font-extrabold num text-[var(--muted)]">{fmtBRL(t.valor)}</div>
       </div>
     );
   }
@@ -543,7 +543,7 @@ function TxRow({ t, nomeOrigem, label }: { t: Transaction; nomeOrigem: string; l
 
   return (
     <div className="flex items-center gap-3 py-3 px-1 border-b border-[var(--line)] last:border-0">
-      <span className="w-[30px] h-[30px] rounded-[10px] grid place-items-center bg-[var(--surface-2)]" style={{ color: vis.cor }}>
+      <span className="w-[30px] h-[30px] flex-none rounded-[10px] grid place-items-center bg-[var(--surface-2)]" style={{ color: vis.cor }}>
         <Icon name={vis.icone} className="w-[19px] h-[19px]" />
       </span>
       <div className="flex-1 min-w-0">
@@ -553,7 +553,7 @@ function TxRow({ t, nomeOrigem, label }: { t: Transaction; nomeOrigem: string; l
           <span className="text-[11px] bg-[var(--surface-2)] rounded-full px-2 py-0.5">{nomeOrigem}</span>
         </div>
       </div>
-      <div className={`text-[15px] font-extrabold num ${isIn ? "text-[var(--in)]" : "text-[var(--out)]"}`}>
+      <div className={`flex-none text-[15px] font-extrabold num ${isIn ? "text-[var(--in)]" : "text-[var(--out)]"}`}>
         {isIn ? "+" : "−"} {fmtBRL(t.valor)}
       </div>
     </div>

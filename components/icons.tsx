@@ -31,6 +31,10 @@ const PATHS: Record<string, string> = {
   codigo: "M3 5v14 M6 5v14 M10 5v14 M12 5v14 M15 5v14 M19 5v14 M21 5v14",
   sino: "M6 16V11a6 6 0 1 1 12 0v5l2 2H4z M10 20a2 2 0 0 0 4 0",
   relogio: "M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M12 7v5l3 2",
+  editar: "M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4",
+  lixeira: "M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v6 M14 11v6",
+  microfone: "M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z M5.5 11a6.5 6.5 0 0 0 13 0 M12 17.5V21 M9 21h6",
+  camera: "M3 8h4l2-3h6l2 3h4v11H3z M12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z",
   default: "M12 12m-3.4 0a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0",
 };
 
