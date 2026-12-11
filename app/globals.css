@@ -47,3 +47,73 @@ select {
 .brand-gradient {
   background: linear-gradient(150deg, #8a6bff 0%, #6c4bf4 52%, #4e31c9 100%);
 }
+
+/* ---------- layout estável ----------
+   1) A barra de rolagem sempre reserva o espaço dela: trocar de aba (conteúdo
+      curto x longo) não muda mais a largura da página no computador.
+   2) Nada pode passar da largura da tela: um texto comprido (Pix, código de
+      barras, nome grande) não "estica" mais a página no celular.
+   3) iOS não aumenta o texto sozinho ao girar a tela. */
+html {
+  scrollbar-gutter: stable;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+}
+body {
+  -webkit-tap-highlight-color: transparent;
+}
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
+/* No iPhone, campo com fonte menor que 16px dá zoom automático ao tocar e a
+   tela fica ampliada depois. Com 16px o zoom não acontece. */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* cartão padrão do app */
+.card {
+  background: var(--surface);
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(76, 60, 150, 0.05), 0 10px 28px rgba(76, 60, 150, 0.08);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.fade-in {
+  animation: fade-in 0.18s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fade-in {
+    animation: none;
+  }
+}
