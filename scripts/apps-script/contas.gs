@@ -94,3 +94,21 @@ function instalarGatilho() {
   ScriptApp.newTrigger("buscarFaturas").timeBased().everyHours(1).create();
   console.log("Gatilho criado: buscarFaturas de hora em hora.");
 }
+
+/**
+ * Rode quando o app tiver mudado a leitura das faturas: tira o marcador
+ * "Home Care/Processado" das conversas dos remetentes cadastrados (últimos DIAS dias)
+ * e busca de novo. O app ignora o que já tinha entrado, então não duplica.
+ */
+function refazerUltimos() {
+  var r = chamar_("get");
+  if (r.status !== 200) throw new Error("O app recusou a lista de remetentes: " + r.status + " " + JSON.stringify(r.json));
+  var remetentes = r.json.remetentes || [];
+  var marcador = GmailApp.getUserLabelByName(MARCADOR);
+  if (marcador && remetentes.length) {
+    var consulta = "(" + remetentes.map(function (e) { return "from:" + e; }).join(" OR ") + ")" +
+      " newer_than:" + DIAS + "d label:" + MARCADOR.replace(/ /g, "-").replace(/\//g, "-");
+    GmailApp.search(consulta, 0, 30).forEach(function (c) { c.removeLabel(marcador); });
+  }
+  buscarFaturas();
+}

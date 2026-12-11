@@ -42,8 +42,12 @@ function enderecoDe(remetente: string): string {
 async function textoDoPdf(base64: string): Promise<string> {
   const buffer = Buffer.from(base64, "base64");
   if (buffer.length > 8 * 1024 * 1024) return "";
+  // Na Vercel o pdf-parse precisa do worker carregado antes e do CanvasFactory
+  // (sem isso ele falha só no servidor, e a fatura volta como "sem_codigo").
+  const { getData, CanvasFactory } = await import("pdf-parse/worker");
   const { PDFParse } = await import("pdf-parse");
-  const parser = new PDFParse({ data: buffer });
+  PDFParse.setWorker(getData());
+  const parser = new PDFParse({ data: buffer, CanvasFactory });
   try {
     const r = await parser.getText();
     return r.text ?? "";
@@ -123,19 +127,26 @@ export async function POST(req: NextRequest) {
   // 3) lê o corpo e, se faltar algo, os PDFs
   let lido = lerCodigoPagamento(email.corpo.slice(0, 200_000));
   const precisaPdf = !lido.pixValido && !lido.linha;
+  let pdfFalhou = false;
   if ((precisaPdf || !lido.valor || !lido.vencimento) && email.pdfs?.length) {
     for (const pdf of email.pdfs.slice(0, 3)) {
       if (!/\.pdf$/i.test(pdf.nome)) continue;
       try {
         lido = combinar(lido, lerCodigoPagamento(await textoDoPdf(pdf.base64)));
-      } catch {
-        /* PDF ilegível: segue com o que tem */
+      } catch (e) {
+        // PDF ilegível: segue com o que tem, mas deixa rastro no log da Vercel
+        pdfFalhou = true;
+        console.error("contas/entrada: falha ao ler PDF", pdf.nome, e instanceof Error ? e.message : e);
       }
       if ((lido.pixValido || lido.linha) && lido.valor && lido.vencimento) break;
     }
   }
 
   if (!lido.pixValido && !lido.linha) {
+    // Falha nossa ao ler o PDF: 503 faz o script tentar de novo na próxima hora
+    if (pdfFalhou) {
+      return NextResponse.json({ status: "pdf_ilegivel", motivo: "não consegui ler o PDF agora" }, { status: 503 });
+    }
     return NextResponse.json({ status: "sem_codigo", motivo: "não achei Pix nem código de barras" }, { status: 422 });
   }
   if (!lido.valor) {
