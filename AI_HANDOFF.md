@@ -15,6 +15,21 @@ Este arquivo é o caderno de passagem entre os agentes de IA que trabalham no pr
 
 ## 2026-12-11 — Claude
 
+**Tarefa:** Mostrar o QR Code do Pix (e o código de barras do boleto) direto no card da conta em A pagar, para ler com a câmera de outro celular (branch `feat/qr-pix-nas-contas`).
+
+**Alterações:**
+- `components/app/ContasDoMes.tsx`: ao abrir a conta, o QR do Pix aparece logo abaixo de "Copiar Pix" (antes ficava escondido atrás de um botão). QR em preto puro, margem de 4 módulos, 480px gerado e mostrado com 220px (até 100% da largura).
+- Novo `components/app/CodigoDeBarras.tsx`: desenha o código de barras do boleto (Intercalado 2 de 5, padrão Febraban) em SVG, abaixo do botão "Copiar código de barras". Conferido decodificando com o ITFReader do `@zxing/library`.
+- `lib/util/boleto.ts`: nova `linhaParaBarras` (linha 47 bancária ou 48 convênio para os 44 dígitos das barras).
+
+**Riscos:** barras na tela do celular podem ser difíceis de ler (a dica pede para deitar o celular e aumentar o brilho). O Pix continua sendo o caminho principal.
+
+**Próximo passo:** Dayan testar no celular com uma conta de energia e outra de internet.
+
+---
+
+## 2026-12-11 — Claude
+
 **Tarefa:** Muse: código de pagamento no aviso e "paguei" pelo Muse (branch `feat/muse-codigo-e-paguei`).
 
 **Decisão do dono:** ele quer o Pix copia e cola e a linha digitável no WhatsApp, separados para copiar, e quer avisar o Muse que pagou para a conta sair do app. Isso desfaz a regra anterior de não expor o código de pagamento em `/api/contas/pendentes`.

@@ -165,3 +165,15 @@ export function encontrarLinhaDigitavel(texto: string): string | null {
   }
   return null;
 }
+
+/**
+ * Converte a linha digitável (47 bancária ou 48 convênio) no número de 44
+ * dígitos que vai desenhado nas barras. Aceita também os 44 dígitos puros.
+ */
+export function linhaParaBarras(entrada: string): string | null {
+  const d = soDigitos(entrada);
+  if (d.length === 44) return d;
+  if (d.length === 48 && d[0] === "8") return d.slice(0, 11) + d.slice(12, 23) + d.slice(24, 35) + d.slice(36, 47);
+  if (d.length === 47) return linhaBancariaParaBarras(d);
+  return null;
+}
