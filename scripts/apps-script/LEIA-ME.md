@@ -1,0 +1,38 @@
+# Script do Google: faturas do e-mail para a tela A Pagar
+
+O script roda na sua própria conta Google. Ele só lê os e-mails dos remetentes que você
+cadastrou em **Contas fixas** no app, manda o texto e o PDF para o app e põe o marcador
+`Home Care/Processado` no e-mail. Não responde, não encaminha, não apaga e não paga nada.
+
+## Antes: no app (Vercel)
+
+Variáveis de ambiente (Settings > Environment Variables), sem o prefixo `NEXT_PUBLIC_` nas secretas:
+
+| Variável | O que é |
+| --- | --- |
+| `CONTAS_WEBHOOK_SECRET` | um texto aleatório longo (40+ caracteres); o mesmo vai no script |
+| `CONTAS_USER_ID` | o id do seu usuário no Supabase (Authentication > Users) |
+| `CRON_SECRET` | outro texto aleatório longo, para o aviso diário |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | chaves dos avisos no celular (`npx web-push generate-vapid-keys`) |
+| `VAPID_SUBJECT` | `mailto:` + seu e-mail |
+
+Para gerar um segredo: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`
+
+## Instalar o script
+
+1. Abra https://script.google.com com a conta Google onde chegam as faturas e crie um **Novo projeto**.
+2. Apague o conteúdo do `Código.gs` e cole o conteúdo de `contas.gs`.
+3. Em **Configurações do projeto** (engrenagem) > **Propriedades do script**, adicione:
+   - `APP_URL` = endereço do app (ex.: `https://seu-app.vercel.app`)
+   - `CONTAS_WEBHOOK_SECRET` = o mesmo valor colocado na Vercel
+4. Volte ao editor, escolha a função `buscarFaturas` e clique em **Executar**. O Google pede
+   permissão para ler o Gmail e acessar um serviço externo: é o próprio script falando com o app.
+5. Confira em **Execuções** o que aconteceu com cada e-mail.
+6. Escolha a função `instalarGatilho` e clique em **Executar** uma vez. A partir daí ele roda de hora em hora.
+
+## Respostas do app
+
+- `criada` / `preencheu_fixa`: a conta entrou em A Pagar.
+- `ja_existia`: esse e-mail ou esse código já tinham entrado.
+- `ignorado`: remetente não cadastrado em nenhuma conta fixa.
+- `sem_codigo` / `sem_valor`: o e-mail não trouxe Pix nem código de barras legível; cole à mão no app.

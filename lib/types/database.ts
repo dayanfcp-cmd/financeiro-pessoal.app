@@ -9,7 +9,13 @@ export interface Category { id:string; user_id:string; nome:string; parent_id:st
 export interface Source { id:string; user_id:string; tipo:"manual"|"arquivo"|"banco"|"consumo"|"fiscal"; descricao:string; }
 export interface Transaction { id:string; user_id:string; account_id:string; data:string; valor:number; tipo:TransactionType; descricao_original:string|null; descricao_normalizada:string|null; category_id:string|null; source_id:string|null; dedup_key:string; transfer_group_id:string|null; status:TransactionStatus; }
 export interface CategoryTree extends Category { subs:Category[]; }
-export interface Commitment { id:string; user_id:string; nome:string; category_id:string|null; valor:number; data_vencimento:string; referencia:string|null; account_id:string|null; source_id:string|null; status:CommitmentStatus; dedup_key:string|null; matched_transaction_id:string|null; }
+export interface Commitment { id:string; user_id:string; nome:string; category_id:string|null; valor:number; data_vencimento:string; referencia:string|null; account_id:string|null; source_id:string|null; status:CommitmentStatus; dedup_key:string|null; matched_transaction_id:string|null;
+  // central de contas (migração 006) — opcionais até a migração rodar
+  recurring_bill_id?:string|null; competencia?:string|null; pix_copia_cola?:string|null; linha_digitavel?:string|null;
+  beneficiario?:string|null; origem?:"manual"|"pdf"|"email"|"fixa"; aguardando_fatura?:boolean; email_message_id?:string|null;
+  pago_em?:string|null; receipt_id?:string|null; }
+export type FormaPagamento = "pix" | "boleto" | "debito_automatico" | "outro";
+export interface RecurringBill { id:string; user_id:string; nome:string; category_id:string|null; dia_vencimento:number; valor_estimado:number|null; forma:FormaPagamento; remetente_email:string|null; ativo:boolean; }
 export interface Receipt { id:string; user_id:string; storage_path:string; transaction_id:string|null; valor:number|null; data:string|null; estabelecimento:string|null; }
 
 /* ===================== Home Care (KAD) — multi-usuário ===================== */

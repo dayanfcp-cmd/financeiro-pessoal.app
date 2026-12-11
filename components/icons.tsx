@@ -26,6 +26,11 @@ const PATHS: Record<string, string> = {
   calendario: "M3 5h18v16H3z M3 10h18M8 3v4M16 3v4",
   carrinho: "M9 20a1.4 1.4 0 1 0 0-2.8 1.4 1.4 0 0 0 0 2.8z M18 20a1.4 1.4 0 1 0 0-2.8 1.4 1.4 0 0 0 0 2.8z M2 3h2l2.4 12.4a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21 7H6",
   painel: "M3 3h8v8H3z M13 3h8v5h-8z M13 12h8v9h-8z M3 14h8v7H3z",
+  copiar: "M9 9h11v11H9z M5 15H4V4h11v1",
+  qr: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h3v3h-3z M18 18h3v3h-3z M18 14h3 M14 18v3",
+  codigo: "M3 5v14 M6 5v14 M10 5v14 M12 5v14 M15 5v14 M19 5v14 M21 5v14",
+  sino: "M6 16V11a6 6 0 1 1 12 0v5l2 2H4z M10 20a2 2 0 0 0 4 0",
+  relogio: "M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M12 7v5l3 2",
   default: "M12 12m-3.4 0a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0",
 };
 

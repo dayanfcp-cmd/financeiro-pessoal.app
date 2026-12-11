@@ -4,6 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { randomUUID } from "crypto";
 import { normalizar } from "@/lib/util/normalizar";
+import { registrarFatura, garantirContasDoMes } from "@/lib/data/faturas";
+import { lerPix, encontrarPix } from "@/lib/util/pix";
+import { lerBoleto, encontrarLinhaDigitavel } from "@/lib/util/boleto";
 
 /** Gera a dedup_key para um lançamento manual — determinística por conta+data+valor+descrição. */
 function dedupKeyManual(accountId: string, data: string, valor: number, desc: string) {
@@ -391,6 +394,269 @@ export async function importarCompromissoFatura(input: {
   );
   if (error) throw error;
   revalidatePath("/");
+}
+
+/* ===================== Central de contas do mês ===================== */
+
+/** Diz se um texto colado é um Pix copia e cola ou um código de barras/linha digitável. */
+function separarCodigo(codigo: string | null | undefined): { pix: string | null; linha: string | null } {
+  const bruto = (codigo ?? "").trim();
+  if (!bruto) return { pix: null, linha: null };
+  const pix = lerPix(bruto) ?? encontrarPix(bruto);
+  if (pix) return { pix: pix.codigo, linha: null };
+  const dig = bruto.replace(/\D/g, "");
+  if (lerBoleto(dig)) return { pix: null, linha: dig };
+  const achada = encontrarLinhaDigitavel(bruto);
+  if (achada) return { pix: null, linha: achada };
+  throw new Error("Não reconheci o código. Cole o Pix copia e cola ou os números do boleto.");
+}
+
+/** Adiciona (ou completa) uma conta do mês digitada ou colada pelo usuário. */
+export async function salvarConta(input: {
+  nome: string;
+  valor: number;
+  dataVencimento: string;
+  codigo?: string | null; // Pix copia e cola ou linha digitável
+  pixCopiaCola?: string | null;
+  linhaDigitavel?: string | null;
+  categoryId?: string | null;
+  recurringBillId?: string | null;
+  referencia?: string | null;
+  origem?: "manual" | "pdf";
+}) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Não autenticado.");
+
+  const separado = separarCodigo(input.codigo);
+  const resultado = await registrarFatura(supabase, user.id, {
+    nome: input.nome,
+    valor: input.valor,
+    dataVencimento: input.dataVencimento,
+    referencia: input.referencia ?? null,
+    categoryId: input.categoryId ?? null,
+    recurringBillId: input.recurringBillId ?? null,
+    pixCopiaCola: input.pixCopiaCola ?? separado.pix,
+    linhaDigitavel: input.linhaDigitavel ?? separado.linha,
+    origem: input.origem ?? "manual",
+  });
+  revalidatePath("/");
+  return resultado;
+}
+
+/**
+ * Registra que o usuário JÁ pagou a conta (o app nunca paga): lança a despesa na conta
+ * de onde saiu o dinheiro e, se houver, liga o comprovante.
+ */
+export async function registrarPagamento(input: {
+  commitmentId: string;
+  accountId: string;
+  data: string; // YYYY-MM-DD do pagamento
+  valorPago?: number | null; // se diferente do previsto (juros, multa)
+  receiptPath?: string | null; // arquivo já enviado ao bucket "comprovantes"
+}) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Não autenticado.");
+
+  const { data: k, error: fetchErr } = await supabase
+    .from("commitments")
+    .select("*")
+    .eq("id", input.commitmentId)
+    .single();
+  if (fetchErr || !k) throw new Error("Conta não encontrada.");
+  if (k.status === "pago") throw new Error("Essa conta já está marcada como paga.");
+
+  const valor = Number(input.valorPago ?? k.valor);
+  if (!(valor > 0)) throw new Error("Informe o valor pago.");
+
+  const { data: source } = await supabase
+    .from("sources")
+    .select("id")
+    .eq("tipo", "manual")
+    .limit(1)
+    .maybeSingle();
+
+  const { data: tx, error: txErr } = await supabase
+    .from("transactions")
+    .insert({
+      user_id: user.id,
+      account_id: input.accountId,
+      data: input.data,
+      valor,
+      tipo: "despesa",
+      descricao_original: k.nome,
+      descricao_normalizada: k.nome.toUpperCase(),
+      category_id: k.category_id,
+      source_id: source?.id ?? null,
+      dedup_key: `pagamento-compromisso:${k.id}`,
+      status: "efetivada",
+    })
+    .select("id")
+    .single();
+  if (txErr) throw txErr;
+
+  let receiptId: string | null = null;
+  if (input.receiptPath) {
+    const { data: r, error: rErr } = await supabase
+      .from("receipts")
+      .insert({
+        user_id: user.id,
+        storage_path: input.receiptPath,
+        transaction_id: tx.id,
+        valor,
+        data: input.data,
+        estabelecimento: k.beneficiario ?? k.nome,
+      })
+      .select("id")
+      .single();
+    if (rErr) throw rErr;
+    receiptId = r.id;
+  }
+
+  const { error } = await supabase
+    .from("commitments")
+    .update({
+      status: "pago",
+      matched_transaction_id: tx.id,
+      account_id: input.accountId,
+      pago_em: input.data,
+      receipt_id: receiptId,
+    })
+    .eq("id", k.id);
+  if (error) throw error;
+  revalidatePath("/");
+}
+
+/** Desfaz um "Já paguei" feito por engano: apaga a despesa lançada e volta a conta para pendente. */
+export async function desfazerPagamento(commitmentId: string) {
+  const supabase = await createClient();
+  const { data: k, error: fetchErr } = await supabase
+    .from("commitments")
+    .select("id, matched_transaction_id, receipt_id")
+    .eq("id", commitmentId)
+    .single();
+  if (fetchErr || !k) throw new Error("Conta não encontrada.");
+  if (k.receipt_id) await supabase.from("receipts").update({ transaction_id: null }).eq("id", k.receipt_id);
+  if (k.matched_transaction_id) await supabase.from("transactions").delete().eq("id", k.matched_transaction_id);
+  const { error } = await supabase
+    .from("commitments")
+    .update({ status: "pendente", matched_transaction_id: null, pago_em: null, receipt_id: null })
+    .eq("id", commitmentId);
+  if (error) throw error;
+  revalidatePath("/");
+}
+
+/** Remove uma conta do mês da lista (fica como cancelada, sem apagar). */
+export async function cancelarConta(commitmentId: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("commitments").update({ status: "cancelado" }).eq("id", commitmentId);
+  if (error) throw error;
+  revalidatePath("/");
+}
+
+/** Cria os lugares "aguardando fatura" das contas fixas para um mês. */
+export async function prepararMes(ano: number, mes1a12: number) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Não autenticado.");
+  const n = await garantirContasDoMes(supabase, user.id, ano, mes1a12);
+  if (n > 0) revalidatePath("/");
+  return n;
+}
+
+/* ----- Contas fixas ----- */
+
+export async function salvarContaFixa(input: {
+  id?: string | null;
+  nome: string;
+  diaVencimento: number;
+  valorEstimado: number | null;
+  forma: "pix" | "boleto" | "debito_automatico" | "outro";
+  categoryId: string | null;
+  remetenteEmail: string | null;
+}) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Não autenticado.");
+
+  const nome = input.nome.trim();
+  if (!nome) throw new Error("Dê um nome para a conta fixa.");
+  const dia = Math.round(input.diaVencimento);
+  if (!(dia >= 1 && dia <= 31)) throw new Error("O dia de vencimento vai de 1 a 31.");
+  const email = input.remetenteEmail?.trim().toLowerCase() || null;
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("E-mail do remetente inválido.");
+
+  const dados = {
+    nome,
+    dia_vencimento: dia,
+    valor_estimado: input.valorEstimado,
+    forma: input.forma,
+    category_id: input.categoryId,
+    remetente_email: email,
+  };
+
+  if (input.id) {
+    const { error } = await supabase.from("recurring_bills").update(dados).eq("id", input.id);
+    if (error) throw error;
+  } else {
+    const { error } = await supabase.from("recurring_bills").insert({ ...dados, user_id: user.id });
+    if (error) throw error;
+  }
+
+  // já cria o lugar do mês atual
+  const hoje = new Date();
+  await garantirContasDoMes(supabase, user.id, hoje.getFullYear(), hoje.getMonth() + 1);
+  revalidatePath("/");
+}
+
+export async function desativarContaFixa(id: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("recurring_bills").update({ ativo: false }).eq("id", id);
+  if (error) throw error;
+  // tira da lista os lugares ainda vazios dessa conta fixa
+  await supabase
+    .from("commitments")
+    .update({ status: "cancelado" })
+    .eq("recurring_bill_id", id)
+    .eq("aguardando_fatura", true)
+    .eq("status", "pendente");
+  revalidatePath("/");
+}
+
+/* ----- Notificações no celular ----- */
+
+export async function salvarInscricaoPush(input: { endpoint: string; p256dh: string; auth: string; userAgent?: string | null }) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Não autenticado.");
+  const { error } = await supabase.from("push_subscriptions").upsert(
+    {
+      user_id: user.id,
+      endpoint: input.endpoint,
+      p256dh: input.p256dh,
+      auth: input.auth,
+      user_agent: input.userAgent ?? null,
+    },
+    { onConflict: "endpoint" }
+  );
+  if (error) throw error;
+}
+
+export async function removerInscricaoPush(endpoint: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint);
+  if (error) throw error;
 }
 
 /* ===================== Contas e Cartões (gestão) ===================== */

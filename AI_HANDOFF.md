@@ -15,6 +15,28 @@ Este arquivo é o caderno de passagem entre os agentes de IA que trabalham no pr
 
 ## 2026-12-11 — Claude
 
+**Tarefa:** Central de contas do mês na tela A Pagar (Pix copia e cola, código de barras, contas fixas, entrada por e-mail e aviso no celular).
+
+**Alterações (branch `feat/central-contas`):**
+- `supabase/migrations/006_central_contas.sql` (idempotente; primeira migração versionada): `recurring_bills` (contas fixas), colunas novas em `commitments` (pix_copia_cola, linha_digitavel, beneficiario, origem, aguardando_fatura, competencia, recurring_bill_id, email_message_id, pago_em, receipt_id), `push_subscriptions`, `commitment_alerts`. **Precisa rodar no SQL Editor do Supabase.**
+- `lib/util/pix.ts` (BR Code + CRC16), `lib/util/boleto.ts` (fator de vencimento com o ciclo novo de 22/02/2025, DV módulo 11, linha de convênio de 48 dígitos), `lib/util/codigo-pagamento.ts` (lê Pix/linha/valor/vencimento de qualquer texto).
+- `lib/data/faturas.ts`: `registrarFatura` (preenche o lugar "aguardando fatura" da conta fixa do mês; dedup por código) e `garantirContasDoMes`.
+- Ações: `salvarConta`, `registrarPagamento` ("Já paguei": escolhe a conta de origem, comprovante opcional), `desfazerPagamento`, `cancelarConta`, `prepararMes`, CRUD de contas fixas, inscrição de push. `marcarComoPago` ficou sem uso na tela.
+- UI: `ContasDoMes` (A Pagar filtrada pelo mês + vencidas anteriores, copiar Pix, QR, copiar código), `AdicionarContaForm`, `RegistrarPagamentoForm`, `ContasFixasForm`, `AvisosForm`; ícones novos em `components/icons.tsx`. Mais > "Importar fatura" virou "Adicionar conta a pagar" (o `ImportarFaturaForm` antigo ficou sem uso).
+- E-mail: `app/api/contas/entrada` (GET remetentes / POST fatura, header `x-contas-secret`, só remetente cadastrado em conta fixa) + `scripts/apps-script/contas.gs` e `LEIA-ME.md` (roda na conta Google do dono).
+- Avisos: `public/sw.js`, `lib/server/push.ts` (web-push), `app/api/push/teste`, `app/api/cron/avisos-vencimento` + `vercel.json` (11:00 UTC). Middleware: públicas `/api/contas/entrada` e `/api/cron` (cada uma com segredo próprio) e `sw.js` fora do matcher.
+- Dependências novas: `qrcode`, `web-push` (+ tipos).
+
+**Variáveis na Vercel (nomes, sem valores):** `CONTAS_WEBHOOK_SECRET`, `CONTAS_USER_ID`, `CRON_SECRET`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
+
+**Regras:** o app nunca paga; Gmail só leitura pelo script; repo é público, então nada de faturas reais ou segredos em teste/fixture.
+
+**Pendências:** rodar a 006; configurar variáveis; instalar o script; ligar avisos no celular (iPhone exige o app na tela de início).
+
+---
+
+## 2026-12-11 — Claude
+
 **Tarefa:** Login com nome de usuário ("dayan") dava "Usuário ou e-mail não encontrado" em produção.
 
 **Diagnóstico:** `/api/auth/resolve-login` buscava `profiles.username` com a service role e devolvia 404 com a mesma mensagem para qualquer falha (erro de chave/banco, perfil duplicado, perfil ausente), escondendo a causa. A rota também entregava o e-mail de qualquer username a quem perguntasse, sem login. Causa exata em produção não confirmada (provável: SUPABASE_SERVICE_ROLE_KEY de produção errada/trocada; alternativa: username do perfil alterado ou duplicado).

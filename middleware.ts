@@ -2,7 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Rotas que funcionam sem login.
-const PUBLICAS = ["/entrar", "/api/auth"];
+// /api/contas/entrada e /api/cron se protegem com segredo próprio (script do Google e agendador da Vercel).
+const PUBLICAS = ["/entrar", "/api/auth", "/api/contas/entrada", "/api/cron"];
 
 /**
  * Renova a sessão do Supabase a cada requisição (Server Components não gravam
@@ -51,6 +52,6 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     // Tudo, menos arquivos estáticos e o manifesto/ícones do PWA.
-    "/((?!_next/static|_next/image|favicon.ico|manifest.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.json|sw.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

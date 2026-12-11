@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import type { Account, Card, Category, Transaction, CategoryTree, Commitment, Receipt, Activity, ActivityCompletion, ShoppingItem } from "@/lib/types/database";
+import type { Account, Card, Category, Transaction, CategoryTree, Commitment, Receipt, Activity, ActivityCompletion, ShoppingItem, RecurringBill } from "@/lib/types/database";
 
 export async function getUser() {
   const supabase = await createClient();
@@ -122,4 +122,12 @@ export async function getListaCompras(): Promise<ShoppingItem[]> {
   const supabase = await createClient();
   const { data } = await supabase.from("shopping_items").select("*").order("created_at", { ascending: true });
   return (data ?? []) as ShoppingItem[];
+}
+
+/** Contas fixas (central de contas). Antes da migração 006 a tabela não existe: devolve vazio. */
+export async function getRecurringBills() {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("recurring_bills").select("*").order("dia_vencimento", { ascending: true });
+  if (error) return [] as RecurringBill[];
+  return (data ?? []) as RecurringBill[];
 }

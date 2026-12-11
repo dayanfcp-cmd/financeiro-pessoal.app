@@ -5,7 +5,11 @@ import { useRouter } from "next/navigation";
 import { Shell } from "./Shell";
 import { Sheet } from "./Sheet";
 import { LancarForm } from "./LancarForm";
-import { ImportarFaturaForm } from "./ImportarFaturaForm";
+import { ContasDoMes } from "./ContasDoMes";
+import { AdicionarContaForm } from "./AdicionarContaForm";
+import { RegistrarPagamentoForm } from "./RegistrarPagamentoForm";
+import { ContasFixasForm } from "./ContasFixasForm";
+import { AvisosForm } from "./AvisosForm";
 import { ImportarExtratoForm } from "./ImportarExtratoForm";
 import { ContasCartoesForm } from "./ContasCartoesForm";
 import { CategoriasForm } from "./CategoriasForm";
@@ -13,9 +17,9 @@ import { ComprovantesForm } from "./ComprovantesForm";
 import { Icon, PersonArt } from "@/components/icons";
 import { fmtBRL, fmtDataCurta, MESES, visualDaCategoria } from "@/lib/util/format";
 import { fetchTransacoesDoMes } from "@/lib/data/client-queries";
-import { marcarComoPago } from "@/lib/data/actions";
+import { prepararMes } from "@/lib/data/actions";
 import { createClient } from "@/lib/supabase/client";
-import type { Account, Card, CategoryTree, Transaction, Commitment, Receipt } from "@/lib/types/database";
+import type { Account, Card, CategoryTree, Transaction, Commitment, Receipt, RecurringBill } from "@/lib/types/database";
 
 export function AppClient({
   accounts,
@@ -24,6 +28,7 @@ export function AppClient({
   initialTransactions,
   initialCommitments,
   initialReceipts,
+  initialRecurringBills,
   initialMonth,
   initialYear,
 }: {
@@ -33,6 +38,7 @@ export function AppClient({
   initialTransactions: Transaction[];
   initialCommitments: Commitment[];
   initialReceipts: Receipt[];
+  initialRecurringBills: RecurringBill[];
   initialMonth: number;
   initialYear: number;
 }) {
@@ -42,7 +48,11 @@ export function AppClient({
   const [commitments, setCommitments] = useState<Commitment[]>(initialCommitments);
   const [receipts, setReceipts] = useState<Receipt[]>(initialReceipts);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [sheetView, setSheetView] = useState<"lancar" | "importarFatura" | "importarExtrato" | "contasCartoes" | "categorias" | "comprovantes">("lancar");
+  const [recurringBills, setRecurringBills] = useState<RecurringBill[]>(initialRecurringBills);
+  const [contaSelecionada, setContaSelecionada] = useState<Commitment | null>(null);
+  const [sheetView, setSheetView] = useState<
+    "lancar" | "adicionarConta" | "registrarPagamento" | "contasFixas" | "avisos" | "importarExtrato" | "contasCartoes" | "categorias" | "comprovantes"
+  >("lancar");
   const [, startTransition] = useTransition();
   const router = useRouter();
 
@@ -82,6 +92,13 @@ export function AppClient({
     setYear(y);
     const novas = await fetchTransacoesDoMes(m, y);
     setTx(novas);
+    // meses atuais e futuros ganham os lugares das contas fixas
+    const agora = new Date();
+    if (y > agora.getFullYear() || (y === agora.getFullYear() && m >= agora.getMonth())) {
+      prepararMes(y, m + 1)
+        .then((n) => (n > 0 ? recarregarCommitments() : undefined))
+        .catch(() => undefined);
+    }
   }
 
   function recarregarMesAtual() {
@@ -103,13 +120,16 @@ export function AppClient({
     if (data) setReceipts(data as Receipt[]);
   }
 
-  async function pagar(id: string) {
-    await marcarComoPago(id);
-    await recarregarCommitments();
-    startTransition(async () => {
-      const novas = await fetchTransacoesDoMes(month, year);
-      setTx(novas);
-    });
+  async function recarregarContasFixas() {
+    const supabase = createClient();
+    const { data } = await supabase.from("recurring_bills").select("*").order("dia_vencimento", { ascending: true });
+    if (data) setRecurringBills(data as RecurringBill[]);
+  }
+
+  function abrir(view: typeof sheetView, conta: Commitment | null = null) {
+    setContaSelecionada(conta);
+    setSheetView(view);
+    setSheetOpen(true);
   }
 
   const isCartaoAccount = (accountId: string) => contaById.get(accountId)?.tipo === "cartao";
@@ -245,82 +265,19 @@ export function AppClient({
         </div>
       </div>
     ),
-    pagar: (() => {
-      const HOJE = new Date();
-      const pend = commitments.filter((k) => k.status === "pendente");
-      const grupos: { venc: Commitment[]; hoje: Commitment[]; sete: Commitment[]; trinta: Commitment[]; depois: Commitment[] } = {
-        venc: [], hoje: [], sete: [], trinta: [], depois: [],
-      };
-      pend.forEach((k) => {
-        const dias = Math.round((new Date(k.data_vencimento + "T12:00:00").getTime() - HOJE.getTime()) / 86400000);
-        if (dias < 0) grupos.venc.push(k);
-        else if (dias === 0) grupos.hoje.push(k);
-        else if (dias <= 7) grupos.sete.push(k);
-        else if (dias <= 30) grupos.trinta.push(k);
-        else grupos.depois.push(k);
-      });
-      const aPagar = pend.reduce((a, k) => a + k.valor, 0);
-      const vencido = pend.filter((k) => new Date(k.data_vencimento + "T12:00:00") < HOJE).reduce((a, k) => a + k.valor, 0);
-      const pago = commitments.filter((k) => k.status === "pago").reduce((a, k) => a + k.valor, 0);
-
-      const kRow = (k: Commitment) => {
-        const venc = new Date(k.data_vencimento + "T12:00:00") < HOJE && k.status === "pendente";
-        const cat = categoriaById.get(k.category_id ?? "");
-        const vis = visualDaCategoria(cat?.parentNome ?? cat?.nome);
-        return (
-          <div key={k.id} className="flex items-center gap-3 py-3 px-1 border-b border-[var(--line)] last:border-0">
-            <span className="w-[30px] h-[30px] rounded-[10px] grid place-items-center bg-[var(--surface-2)]" style={{ color: vis.cor }}>
-              <Icon name={vis.icone} className="w-[19px] h-[19px]" />
-            </span>
-            <div className="flex-1">
-              <div className="text-[14.5px] font-semibold">{k.nome}</div>
-              <div className={`text-[12px] mt-0.5 ${venc ? "text-[var(--out)] font-semibold" : "text-[var(--muted)]"}`}>
-                {venc ? "venceu " : "vence "}{fmtDataCurta(k.data_vencimento)} · <span className="num">{fmtBRL(k.valor)}</span>
-              </div>
-            </div>
-            <button onClick={() => pagar(k.id)} className="border border-[var(--brand)] text-[var(--brand)] text-[12.5px] font-bold px-3 py-2 rounded-[11px]">Pagar</button>
-          </div>
-        );
-      };
-      const grupo = (label: string, arr: Commitment[], destaque?: boolean) =>
-        arr.length ? (
-          <div key={label}>
-            <div className={`text-[12px] font-extrabold uppercase tracking-wide mt-4 mb-1.5 mx-1 ${destaque ? "text-[var(--out)]" : "text-[var(--muted)]"}`}>{label}</div>
-            <div className="bg-white rounded-[20px] shadow-[0_2px_4px_rgba(76,60,150,0.05),0_14px_34px_rgba(76,60,150,0.09)] p-[18px]">
-              {arr.map(kRow)}
-            </div>
-          </div>
-        ) : null;
-
-      return (
-        <div className="pt-2">
-          <div className="grid grid-cols-3 gap-2.5 mb-1.5">
-            <div className="bg-white rounded-2xl p-3 text-center shadow-[0_2px_4px_rgba(76,60,150,0.05),0_14px_34px_rgba(76,60,150,0.09)]">
-              <div className="text-[11px] text-[var(--muted)] font-semibold">A pagar</div>
-              <div className="text-[16px] font-extrabold mt-1 num" style={{ color: "var(--warn)" }}>{fmtBRL(aPagar)}</div>
-            </div>
-            <div className="bg-white rounded-2xl p-3 text-center shadow-[0_2px_4px_rgba(76,60,150,0.05),0_14px_34px_rgba(76,60,150,0.09)]">
-              <div className="text-[11px] text-[var(--muted)] font-semibold">Vencido</div>
-              <div className="text-[16px] font-extrabold mt-1 num text-[var(--out)]">{fmtBRL(vencido)}</div>
-            </div>
-            <div className="bg-white rounded-2xl p-3 text-center shadow-[0_2px_4px_rgba(76,60,150,0.05),0_14px_34px_rgba(76,60,150,0.09)]">
-              <div className="text-[11px] text-[var(--muted)] font-semibold">Pago</div>
-              <div className="text-[16px] font-extrabold mt-1 num text-[var(--in)]">{fmtBRL(pago)}</div>
-            </div>
-          </div>
-          {grupo("Vencidas", grupos.venc, true)}
-          {grupo("Hoje", grupos.hoje)}
-          {grupo("Próximos 7 dias", grupos.sete)}
-          {grupo("Próximos 30 dias", grupos.trinta)}
-          {grupo("Depois", grupos.depois)}
-          {pend.length === 0 && (
-            <div className="bg-white rounded-[20px] shadow-[0_2px_4px_rgba(76,60,150,0.05),0_14px_34px_rgba(76,60,150,0.09)] p-[18px] mt-2">
-              <EmptyState titulo="Nada a pagar por aqui" sub="Importe uma fatura ou lance um compromisso" />
-            </div>
-          )}
-        </div>
-      );
-    })(),
+    pagar: (
+      <ContasDoMes
+        commitments={commitments}
+        month={month}
+        year={year}
+        categoriaById={categoriaById}
+        onJaPaguei={(k) => abrir("registrarPagamento", k)}
+        onAdicionar={() => abrir("adicionarConta")}
+        onPreencherFixa={(k) => abrir("adicionarConta", k)}
+        onContasFixas={() => abrir("contasFixas")}
+        onAvisos={() => abrir("avisos")}
+      />
+    ),
     cartoes: (
       <div className="pt-2 flex flex-col gap-4">
         {cards.length === 0 && (
@@ -365,8 +322,8 @@ export function AppClient({
           <button onClick={() => { setSheetView("importarExtrato"); setSheetOpen(true); }} className="w-full text-left">
             <MaisLinhaAtivo icon="importar" titulo="Importar extrato (OFX/CSV)" sub="com conferência antes de salvar" />
           </button>
-          <button onClick={() => { setSheetView("importarFatura"); setSheetOpen(true); }} className="w-full text-left">
-            <MaisLinhaAtivo icon="banco" titulo="Importar fatura (Energia ou Água)" sub="PDF ou foto do código de barras" />
+          <button onClick={() => abrir("adicionarConta")} className="w-full text-left">
+            <MaisLinhaAtivo icon="pagar" titulo="Adicionar conta a pagar" sub="cole o Pix, o código de barras ou o PDF" />
           </button>
           <button onClick={() => { setSheetView("comprovantes"); setSheetOpen(true); }} className="w-full text-left">
             <MaisLinhaAtivo icon="comprovante" titulo="Comprovantes" sub={`${receipts.length} salvos · foto do cupom ou nota`} />
@@ -377,6 +334,12 @@ export function AppClient({
         <div className="bg-white rounded-[20px] shadow-[0_2px_4px_rgba(76,60,150,0.05),0_14px_34px_rgba(76,60,150,0.09)] p-[18px] mb-5">
           <button onClick={() => { setSheetView("contasCartoes"); setSheetOpen(true); }} className="w-full text-left">
             <MaisLinhaAtivo icon="banco" titulo="Contas e cartões" sub={`${accounts.filter(a=>a.tipo!=="cartao").length} contas · ${cards.length} cartões`} />
+          </button>
+          <button onClick={() => abrir("contasFixas")} className="w-full text-left">
+            <MaisLinhaAtivo icon="calendario" titulo="Contas fixas" sub={`${recurringBills.filter((f) => f.ativo).length} todo mês · aguardam a fatura`} />
+          </button>
+          <button onClick={() => abrir("avisos")} className="w-full text-left">
+            <MaisLinhaAtivo icon="sino" titulo="Avisos de vencimento" sub="notificação no celular" />
           </button>
           <button onClick={() => { setSheetView("categorias"); setSheetOpen(true); }} className="w-full text-left">
             <MaisLinhaAtivo icon="financeiro" titulo="Categorias" sub={`${categoryTree.length} categorias`} />
@@ -423,14 +386,42 @@ export function AppClient({
             }}
           />
         )}
-        {sheetView === "importarFatura" && (
-          <ImportarFaturaForm
+        {sheetView === "adicionarConta" && (
+          <AdicionarContaForm
+            key={contaSelecionada?.id ?? "nova"}
+            categoryTree={categoryTree}
+            contasFixas={recurringBills}
+            lugar={contaSelecionada}
             onSalvo={() => {
               setSheetOpen(false);
               recarregarCommitments();
             }}
           />
         )}
+        {sheetView === "registrarPagamento" && contaSelecionada && (
+          <RegistrarPagamentoForm
+            key={contaSelecionada.id}
+            conta={contaSelecionada}
+            contas={accounts}
+            onSalvo={() => {
+              setSheetOpen(false);
+              recarregarCommitments();
+              recarregarMesAtual();
+              recarregarReceipts();
+            }}
+          />
+        )}
+        {sheetView === "contasFixas" && (
+          <ContasFixasForm
+            contasFixas={recurringBills}
+            categoryTree={categoryTree}
+            onSalvo={() => {
+              recarregarContasFixas();
+              recarregarCommitments();
+            }}
+          />
+        )}
+        {sheetView === "avisos" && <AvisosForm />}
         {sheetView === "importarExtrato" && (
           <ImportarExtratoForm
             contas={accounts}
