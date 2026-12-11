@@ -29,6 +29,7 @@ const PATHS: Record<string, string> = {
   copiar: "M9 9h11v11H9z M5 15H4V4h11v1",
   qr: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h3v3h-3z M18 18h3v3h-3z M18 14h3 M14 18v3",
   codigo: "M3 5v14 M6 5v14 M10 5v14 M12 5v14 M15 5v14 M19 5v14 M21 5v14",
+  atualizar: "M20 11a8 8 0 0 0-14.6-4.5L4 8 M4 4v4h4 M4 13a8 8 0 0 0 14.6 4.5L20 16 M20 20v-4h-4",
   sino: "M6 16V11a6 6 0 1 1 12 0v5l2 2H4z M10 20a2 2 0 0 0 4 0",
   relogio: "M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M12 7v5l3 2",
   editar: "M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4",
