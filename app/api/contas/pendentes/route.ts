@@ -4,10 +4,11 @@
 //
 // Cabeçalho: Authorization: Bearer <chave>   (ou x-api-key: <chave>)
 //
-// Devolve só as contas pendentes do dono (CONTAS_USER_ID), com campos mínimos.
+// Devolve só as contas pendentes do dono (CONTAS_USER_ID), com campos mínimos e o código de
+// pagamento (Pix copia e cola e linha digitável), que o dono pediu para receber no WhatsApp.
 // ?dias=N (0 a 60): só as que vencem até hoje+N, mais as vencidas. Sem o parâmetro, todas.
 // Descrição OpenAPI (sem segredo) em /api/contas/pendentes/openapi.
-// Não devolve Pix, código de barras, contas bancárias, comprovantes nem nada das fontes.
+// Não devolve contas bancárias, comprovantes nem nada das fontes.
 
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -49,7 +50,7 @@ export async function GET(req: NextRequest) {
   const admin = createAdminClient();
   let consulta = admin
     .from("commitments")
-    .select("id, nome, valor, data_vencimento, aguardando_fatura, updated_at")
+    .select("id, nome, valor, data_vencimento, aguardando_fatura, pix_copia_cola, linha_digitavel, updated_at")
     .eq("user_id", userId)
     .eq("status", "pendente");
   if (dias !== null) {
@@ -72,7 +73,10 @@ export async function GET(req: NextRequest) {
     dias_para_vencer: diasEntre(hoje, k.data_vencimento as string),
     // pendente | vencida | aguardando_fatura (conta fixa cuja fatura ainda não chegou; valor é estimado)
     status: k.aguardando_fatura ? "aguardando_fatura" : (k.data_vencimento as string) < hoje ? "vencida" : "pendente",
-    // abre a tela A Pagar no app (exige login); o código de pagamento não sai daqui
+    // código para copiar e pagar no banco (null quando a fatura ainda não chegou)
+    pix_copia_cola: (k.pix_copia_cola as string | null) ?? null,
+    linha_digitavel: (k.linha_digitavel as string | null) ?? null,
+    // abre a tela A Pagar no app (exige login)
     link_pagamento: link,
     atualizado_em: k.updated_at as string,
   }));

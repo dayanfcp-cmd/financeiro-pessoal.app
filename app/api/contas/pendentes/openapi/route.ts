@@ -13,8 +13,9 @@ export function GET(req: NextRequest) {
       title: "Home Care - Contas a pagar",
       version: "1.0.0",
       description:
-        "Somente leitura. Lista as contas a pagar pendentes do dono do app para lembretes de vencimento. " +
-        "Não traz Pix, código de barras nem dados bancários. O pagamento é feito pelo próprio dono no app.",
+        "Lista as contas a pagar pendentes do dono do app para lembretes de vencimento, com o código de " +
+        "pagamento (Pix copia e cola e linha digitável), e marca uma conta como paga quando o dono avisa " +
+        "que pagou. Não traz dados bancários. O pagamento em si é feito pelo dono no banco.",
     },
     servers: [{ url: base }],
     components: {
@@ -32,6 +33,16 @@ export function GET(req: NextRequest) {
               type: "string",
               enum: ["pendente", "vencida", "aguardando_fatura"],
               description: "aguardando_fatura: conta fixa cuja fatura ainda não chegou por e-mail.",
+            },
+            pix_copia_cola: {
+              type: "string",
+              nullable: true,
+              description: "Pix copia e cola. Mandar sozinho numa mensagem para o dono copiar.",
+            },
+            linha_digitavel: {
+              type: "string",
+              nullable: true,
+              description: "Linha digitável do boleto (só dígitos). Mandar sozinha numa mensagem.",
             },
             link_pagamento: { type: "string", description: "Abre a tela A Pagar do app (exige login)." },
             atualizado_em: { type: "string", format: "date-time" },
@@ -72,6 +83,38 @@ export function GET(req: NextRequest) {
               },
             },
             "401": { description: "Chave ausente ou errada." },
+          },
+        },
+      },
+      "/api/contas/pendentes/pagar": {
+        post: {
+          operationId: "marcarContaComoPaga",
+          summary: "Marca uma conta como paga quando o dono avisa que pagou. Só muda o status no app.",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["id"],
+                  properties: {
+                    id: { type: "string", description: "id da conta, vindo de listarContasPendentes." },
+                    data_pagamento: {
+                      type: "string",
+                      format: "date",
+                      description: "Data em que pagou (AAAA-MM-DD). Padrão: hoje em São Paulo.",
+                    },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": { description: "Conta marcada como paga (ou já estava)." },
+            "400": { description: "id ou data inválidos." },
+            "401": { description: "Chave ausente ou errada." },
+            "404": { description: "Conta não encontrada." },
+            "409": { description: "A conta não está pendente (por exemplo, cancelada)." },
           },
         },
       },

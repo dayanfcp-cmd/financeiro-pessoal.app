@@ -15,6 +15,24 @@ Este arquivo é o caderno de passagem entre os agentes de IA que trabalham no pr
 
 ## 2026-12-11 — Claude
 
+**Tarefa:** Muse: código de pagamento no aviso e "paguei" pelo Muse (branch `feat/muse-codigo-e-paguei`).
+
+**Decisão do dono:** ele quer o Pix copia e cola e a linha digitável no WhatsApp, separados para copiar, e quer avisar o Muse que pagou para a conta sair do app. Isso desfaz a regra anterior de não expor o código de pagamento em `/api/contas/pendentes`.
+
+**Alterações:**
+- `app/api/contas/pendentes`: devolve `pix_copia_cola` e `linha_digitavel` (null quando a fatura não chegou).
+- Nova `app/api/contas/pendentes/pagar` (POST, mesma chave `CONTAS_API_KEY_MUSE`): `{ id, data_pagamento? }` marca status `pago` e `pago_em`. Só para conta do `CONTAS_USER_ID` em status pendente; conta já paga responde ok com `ja_estava_paga`. Não cria transação (o assistente não sabe a conta de origem); `desfazerPagamento` no app já lida com `matched_transaction_id` nulo. Log `[contas/pagar]` na Vercel.
+- OpenAPI e `scripts/muse/LEIA-ME.md` atualizados.
+- Muse (fora do repo): rotina diária 9h com `dias=3`, lembra todo dia até pagar, conta por conta com link e total.
+
+**Riscos:** a chave do Muse agora também escreve. Se vazar, alguém pode marcar contas como pagas (some do lembrete). Para cortar, trocar `CONTAS_API_KEY_MUSE` na Vercel.
+
+**Pendências:** depois do merge, pedir ao Muse para reler a descrição OpenAPI e usar o POST; `CRON_SECRET` e VAPID ainda não existem na Vercel.
+
+---
+
+## 2026-12-11 — Claude
+
 **Tarefa:** Lembretes de vencimento pelo Muse (IA da Meta) (branch `feat/muse-lembretes`).
 
 **Contexto:** o app do Muse não usa MCP próprio do usuário; ele monta um "conector personalizado" a partir de uma API e guarda a chave no cofre dele. Lembretes e rotinas do Muse chegam como mensagem na conversa com o Muse. Não confirmado em documentação da Meta se uma rotina agendada pode chamar um conector personalizado; testar.
