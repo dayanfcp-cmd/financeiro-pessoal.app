@@ -7,6 +7,9 @@
  *  3. manda o texto do e-mail e os PDFs anexos para o app;
  *  4. marca o e-mail com o marcador "Home Care/Processado".
  *
+ * Também pode ser chamado pelo botão "Buscar faturas" do app (doPost abaixo),
+ * depois de publicado como app da web.
+ *
  * Ele só lê. Não responde, não encaminha, não apaga e não paga nada.
  *
  * Como instalar: veja scripts/apps-script/LEIA-ME.md
@@ -47,12 +50,13 @@ function enderecoDe_(from) {
   return (m ? m[1] : String(from)).trim().toLowerCase();
 }
 
-/** Função principal (é ela que o gatilho de hora em hora chama). */
+/** Função principal (é ela que o gatilho de hora em hora chama). Devolve um resumo do que fez. */
 function buscarFaturas() {
+  var resumo = { emails: 0, novas: 0, jaExistiam: 0, falhas: 0 };
   var r = chamar_("get");
   if (r.status !== 200) throw new Error("O app recusou a lista de remetentes: " + r.status + " " + JSON.stringify(r.json));
   var remetentes = r.json.remetentes || [];
-  if (!remetentes.length) { console.log("Nenhum remetente cadastrado nas contas fixas."); return; }
+  if (!remetentes.length) { console.log("Nenhum remetente cadastrado nas contas fixas."); return resumo; }
 
   var marcador = GmailApp.getUserLabelByName(MARCADOR) || GmailApp.createLabel(MARCADOR);
   var consulta = "(" + remetentes.map(function (e) { return "from:" + e; }).join(" OR ") + ")" +
@@ -79,11 +83,45 @@ function buscarFaturas() {
         pdfs: pdfs,
       });
       console.log(de + " | " + msg.getSubject() + " -> " + resp.status + " " + JSON.stringify(resp.json));
+      resumo.emails++;
+      var st = resp.json && resp.json.status;
+      if (st === "criada" || st === "preencheu_fixa") resumo.novas++;
+      else if (st === "ja_existia") resumo.jaExistiam++;
+      else if (resp.status >= 400) resumo.falhas++;
       // 5xx = falha do app: tenta de novo na próxima hora
       if (resp.status >= 500) tudoOk = false;
     });
     if (tudoOk) conversa.addLabel(marcador);
   });
+  return resumo;
+}
+
+/**
+ * Porta de entrada do botão "Buscar faturas" do app.
+ * Só funciona depois de Implantar > Nova implantação > App da Web
+ * (Executar como: eu; Quem pode acessar: qualquer pessoa).
+ * O app manda {"segredo": CONTAS_WEBHOOK_SECRET} no corpo; sem o segredo certo, nada roda.
+ */
+function doPost(e) {
+  var saida = function (obj) {
+    return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+  };
+  var corpo = {};
+  try { corpo = JSON.parse((e && e.postData && e.postData.contents) || "{}"); } catch (err) { corpo = {}; }
+  var segredo = PropertiesService.getScriptProperties().getProperty("CONTAS_WEBHOOK_SECRET");
+  if (!segredo || corpo.segredo !== segredo) return saida({ ok: false, erro: "nao_autorizado" });
+
+  // evita duas buscas ao mesmo tempo (botão + gatilho de hora em hora)
+  var trava = LockService.getScriptLock();
+  if (!trava.tryLock(5000)) return saida({ ok: false, erro: "ocupado" });
+  try {
+    return saida({ ok: true, resumo: buscarFaturas() });
+  } catch (err) {
+    console.error(err);
+    return saida({ ok: false, erro: "falha", motivo: String(err && err.message || err) });
+  } finally {
+    trava.releaseLock();
+  }
 }
 
 /** Rode UMA vez para criar o gatilho de hora em hora. */

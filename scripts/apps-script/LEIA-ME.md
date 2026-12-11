@@ -15,6 +15,7 @@ Variáveis de ambiente (Settings > Environment Variables), sem o prefixo `NEXT_P
 | `CRON_SECRET` | outro texto aleatório longo, para o aviso diário |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | chaves dos avisos no celular (`npx web-push generate-vapid-keys`) |
 | `VAPID_SUBJECT` | `mailto:` + seu e-mail |
+| `CONTAS_SCRIPT_URL` | opcional: endereço do app da Web do script, para o botão "Buscar faturas" |
 
 Para gerar um segredo: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`
 
@@ -29,6 +30,21 @@ Para gerar um segredo: `node -e "console.log(require('crypto').randomBytes(32).t
    permissão para ler o Gmail e acessar um serviço externo: é o próprio script falando com o app.
 5. Confira em **Execuções** o que aconteceu com cada e-mail.
 6. Escolha a função `instalarGatilho` e clique em **Executar** uma vez. A partir daí ele roda de hora em hora.
+
+## Botão "Buscar faturas" no app (opcional)
+
+Para buscar na hora, sem esperar o gatilho de hora em hora:
+
+1. No editor do script, cole a versão nova de `contas.gs` (ela tem a função `doPost`) e salve.
+2. **Implantar** > **Nova implantação** > engrenagem > **App da Web**.
+   - Executar como: **Eu**
+   - Quem pode acessar: **Qualquer pessoa** (o script só roda com o segredo certo no corpo do pedido)
+3. Clique em **Implantar**, autorize e copie o **URL do app da Web** (termina em `/exec`).
+4. Na Vercel, crie `CONTAS_SCRIPT_URL` com esse endereço e faça Redeploy.
+
+O botão fica em A Pagar, ao lado de Fixas. Só o dono (`CONTAS_USER_ID`) consegue usar. Quando mudar o
+código do script, use **Implantar** > **Gerenciar implantações** > editar > **Nova versão** para o
+endereço continuar o mesmo.
 
 ## Respostas do app
 

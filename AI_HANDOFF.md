@@ -15,6 +15,26 @@ Este arquivo é o caderno de passagem entre os agentes de IA que trabalham no pr
 
 ## 2026-12-11 — Claude
 
+**Tarefa:** Saneago nas contas a pagar + botão "Buscar faturas" em A Pagar (branch `feat/botao-buscar-faturas`).
+
+**Decisões:**
+- Remetentes de fatura são dados (contas fixas no app), não código. A Saneago foi cadastrada pela tela: "Água (Saneago)", dia 25, Pix, Casa > Água, `faturadigital@saneago.com.br`. O e-mail traz Pix, linha de convênio, valor e vencimento no corpo; `lerCodigoPagamento` já lê tudo (o PDF passa de 3 MB e é ignorado pelo script, sem problema).
+- O botão chama o Apps Script publicado como app da Web (o app não ganha acesso ao Gmail). O segredo vai no corpo (app da Web não lê headers) e é o mesmo `CONTAS_WEBHOOK_SECRET`.
+
+**Alterações:**
+- `scripts/apps-script/contas.gs`: `buscarFaturas` devolve resumo (emails, novas, jaExistiam, falhas); `doPost` confere o segredo, usa `LockService` e roda a busca.
+- `lib/data/actions.ts`: `buscarFaturasAgora` (só o `CONTAS_USER_ID`; valida que `CONTAS_SCRIPT_URL` é um `/exec` do Apps Script; timeout 55 s).
+- `components/app/ContasDoMes.tsx`: botão com ícone `atualizar` (texto só no computador) e aviso do resultado. `app/financeiro/page.tsx`: `maxDuration = 60`.
+- `LEIA-ME.md`: passo a passo da implantação.
+
+**Variável nova na Vercel:** `CONTAS_SCRIPT_URL` (opcional; sem ela o botão mostra que falta configurar).
+
+**Pendências:** Dayan precisa colar o `contas.gs` novo, implantar como app da Web e criar a variável.
+
+---
+
+## 2026-12-11 — Claude
+
 **Tarefa:** App "esticando e desesticando" ao trocar de aba; melhorar design e corrigir bugs (branch `fix/layout-estavel-design`).
 
 **Causas encontradas:**

@@ -879,3 +879,58 @@ export async function excluirItemCompra(id: string) {
   if (error) throw error;
   revalidatePath("/atividades");
 }
+
+/* ----- Buscar faturas do e-mail agora (botão em A Pagar) ----- */
+
+export type ResultadoBusca =
+  | { ok: true; emails: number; novas: number; jaExistiam: number; falhas: number }
+  | { ok: false; mensagem: string };
+
+/**
+ * Pede ao script do Gmail (publicado como app da web) para rodar a busca na hora.
+ * Só o dono do Financeiro (CONTAS_USER_ID) pode disparar. O segredo vai pelo servidor,
+ * nunca pelo navegador.
+ */
+export async function buscarFaturasAgora(): Promise<ResultadoBusca> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, mensagem: "Faça login de novo." };
+  const dono = process.env.CONTAS_USER_ID?.trim();
+  if (!dono || user.id !== dono) return { ok: false, mensagem: "Só o dono das contas pode buscar faturas." };
+
+  const url = process.env.CONTAS_SCRIPT_URL?.trim();
+  const segredo = process.env.CONTAS_WEBHOOK_SECRET?.trim();
+  if (!url || !segredo) return { ok: false, mensagem: "Falta configurar CONTAS_SCRIPT_URL na Vercel." };
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) {
+    return { ok: false, mensagem: "CONTAS_SCRIPT_URL não parece um endereço de app da web do Apps Script." };
+  }
+
+  try {
+    // O Apps Script responde com um redirecionamento; o fetch segue e lê o resultado.
+    const resp = await fetch(url, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ segredo }),
+      redirect: "follow",
+      cache: "no-store",
+      signal: AbortSignal.timeout(55_000),
+    });
+    const json = (await resp.json().catch(() => null)) as
+      | { ok?: boolean; erro?: string; resumo?: { emails?: number; novas?: number; jaExistiam?: number; falhas?: number } }
+      | null;
+    if (!json?.ok) {
+      console.error("buscarFaturasAgora: script respondeu", resp.status, json?.erro);
+      if (json?.erro === "ocupado") return { ok: false, mensagem: "Uma busca já está rodando. Tente de novo em um minuto." };
+      if (json?.erro === "nao_autorizado") return { ok: false, mensagem: "O script recusou o segredo. Confira CONTAS_WEBHOOK_SECRET." };
+      return { ok: false, mensagem: "Não foi possível buscar agora. Tente de novo mais tarde." };
+    }
+    revalidatePath("/");
+    const r = json.resumo ?? {};
+    return { ok: true, emails: r.emails ?? 0, novas: r.novas ?? 0, jaExistiam: r.jaExistiam ?? 0, falhas: r.falhas ?? 0 };
+  } catch (e) {
+    console.error("buscarFaturasAgora: falha ao chamar o script", e instanceof Error ? e.message : e);
+    return { ok: false, mensagem: "Não foi possível falar com o script agora." };
+  }
+}

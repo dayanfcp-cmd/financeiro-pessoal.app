@@ -4,6 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 import { garantirContasDoMes } from "@/lib/data/faturas";
 import { AppClient } from "@/components/app/AppClient";
 
+// o botão "Buscar faturas" espera o script do Gmail responder
+export const maxDuration = 60;
+
 export default async function Home({ searchParams }: { searchParams: Promise<{ aba?: string }> }) {
   const { aba } = await searchParams;
   const user = await getUser();

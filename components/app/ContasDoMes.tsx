@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { buscarFaturasAgora } from "@/lib/data/actions";
 import QRCode from "qrcode";
 import { Icon, PersonArt } from "@/components/icons";
 import { fmtBRL, fmtDataCurta, visualDaCategoria } from "@/lib/util/format";
@@ -47,6 +49,28 @@ export function ContasDoMes({
   onAvisos: () => void;
 }) {
   const hoje = new Date();
+  const router = useRouter();
+  const [buscando, iniciarBusca] = useTransition();
+  const [avisoBusca, setAvisoBusca] = useState<{ texto: string; erro: boolean } | null>(null);
+
+  function buscarFaturas() {
+    setAvisoBusca(null);
+    iniciarBusca(async () => {
+      const r = await buscarFaturasAgora();
+      if (!r.ok) {
+        setAvisoBusca({ texto: r.mensagem, erro: true });
+        return;
+      }
+      const texto =
+        r.novas > 0
+          ? `${r.novas === 1 ? "1 fatura nova entrou" : `${r.novas} faturas novas entraram`}.`
+          : r.emails > 0
+            ? "Nenhuma fatura nova: as do e-mail já estavam aqui."
+            : "Nenhuma fatura nova no e-mail.";
+      setAvisoBusca({ texto: r.falhas > 0 ? `${texto} ${r.falhas} não deu para ler; cole à mão.` : texto, erro: false });
+      router.refresh();
+    });
+  }
   const prefixo = `${year}-${String(month + 1).padStart(2, "0")}`;
   const inicioMes = `${prefixo}-01`;
 
@@ -95,6 +119,16 @@ export function ContasDoMes({
           <Icon name="calendario" className="w-[18px] h-[18px] text-[var(--brand)]" /> Fixas
         </button>
         <button
+          onClick={buscarFaturas}
+          disabled={buscando}
+          aria-label="Buscar faturas no e-mail agora"
+          title="Buscar faturas no e-mail agora"
+          className="flex items-center justify-center gap-2 border border-[var(--line)] bg-white text-[var(--ink)] text-[13px] font-bold px-3.5 py-3 rounded-[14px] disabled:opacity-60"
+        >
+          <Icon name="atualizar" className={`w-[18px] h-[18px] text-[var(--brand)] ${buscando ? "animate-spin" : ""}`} />
+          <span className="hidden md:inline">{buscando ? "Buscando..." : "Buscar faturas"}</span>
+        </button>
+        <button
           onClick={onAvisos}
           aria-label="Avisos de vencimento"
           className="grid place-items-center border border-[var(--line)] bg-white px-3.5 py-3 rounded-[14px]"
@@ -102,6 +136,15 @@ export function ContasDoMes({
           <Icon name="sino" className="w-[18px] h-[18px] text-[var(--brand)]" />
         </button>
       </div>
+
+      {avisoBusca && (
+        <div
+          role="status"
+          className={`mt-2 text-[12.5px] font-semibold ${avisoBusca.erro ? "text-[var(--out)]" : "text-[var(--muted)]"}`}
+        >
+          {avisoBusca.texto}
+        </div>
+      )}
 
       <Grupo titulo="Vencidas" destaque itens={vencidas} render={(k) => (
         <ContaCard key={k.id} k={k} vis={visual(k)} hoje={hoje} onJaPaguei={onJaPaguei} />
