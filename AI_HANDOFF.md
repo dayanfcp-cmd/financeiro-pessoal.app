@@ -15,6 +15,22 @@ Este arquivo é o caderno de passagem entre os agentes de IA que trabalham no pr
 
 ## 2026-12-11 — Claude
 
+**Tarefa:** Lembretes de vencimento pelo Muse (IA da Meta) (branch `feat/muse-lembretes`).
+
+**Contexto:** o app do Muse não usa MCP próprio do usuário; ele monta um "conector personalizado" a partir de uma API e guarda a chave no cofre dele. Lembretes e rotinas do Muse chegam como mensagem na conversa com o Muse. Não confirmado em documentação da Meta se uma rotina agendada pode chamar um conector personalizado; testar.
+
+**Alterações:**
+- `app/api/contas/pendentes`: parâmetro opcional `?dias=N` (0 a 60, só o que vence até hoje+N mais as vencidas), campo `dias_para_vencer` em cada conta e `hoje` na resposta. Sem o parâmetro, igual a antes.
+- Nova `app/api/contas/pendentes/openapi`: descrição OpenAPI pública (sem dados nem segredo) para o Muse montar o conector. Já é pública pelo prefixo no middleware.
+- `app/api/cron/avisos-vencimento`: a partir do dia 24 cria também as contas fixas do mês seguinte (Nubank do dia 3 precisa existir antes da virada para o aviso de 3 dias e para o Muse). Antes do dia 24 não, para não inflar o "A pagar" da tela Início.
+- `scripts/muse/LEIA-ME.md`: passos do lado do Muse.
+
+**Pendências:** confirmar `CONTAS_API_KEY_MUSE` na Vercel; criar o conector e a rotina diária no Muse; ver se a rotina consegue chamar o conector sozinha.
+
+---
+
+## 2026-12-11 — Claude
+
 **Tarefa:** App "esticando e desesticando" ao trocar de aba; melhorar design e corrigir bugs (branch `fix/layout-estavel-design`).
 
 **Causas encontradas:**
