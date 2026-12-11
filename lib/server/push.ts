@@ -1,6 +1,6 @@
 // Envio de notificações (Web Push) para os aparelhos de um usuário. Só servidor.
 
-import webpush from "web-push";
+import * as webpush from "web-push";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type AvisoPush = { titulo: string; corpo: string; tag?: string; url?: string };

@@ -26,8 +26,9 @@ Este arquivo é o caderno de passagem entre os agentes de IA que trabalham no pr
 - E-mail: `app/api/contas/entrada` (GET remetentes / POST fatura, header `x-contas-secret`, só remetente cadastrado em conta fixa) + `scripts/apps-script/contas.gs` e `LEIA-ME.md` (roda na conta Google do dono).
 - Avisos: `public/sw.js`, `lib/server/push.ts` (web-push), `app/api/push/teste`, `app/api/cron/avisos-vencimento` + `vercel.json` (11:00 UTC). Middleware: públicas `/api/contas/entrada` e `/api/cron` (cada uma com segredo próprio) e `sw.js` fora do matcher.
 - Dependências novas: `qrcode`, `web-push` (+ tipos).
+- Leitura externa: `app/api/contas/pendentes` (GET, só leitura, chave em `Authorization: Bearer` ou `x-api-key`; devolve id, descricao, valor, data_vencimento, status pendente|vencida|aguardando_fatura, link_pagamento para `/financeiro?aba=pagar` e atualizado_em; nunca Pix, linha digitável ou dado bancário). A 006 ganhou `commitments.updated_at` com trigger. `/financeiro?aba=pagar|cartoes|mais` abre direto na aba.
 
-**Variáveis na Vercel (nomes, sem valores):** `CONTAS_WEBHOOK_SECRET`, `CONTAS_USER_ID`, `CRON_SECRET`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
+**Variáveis na Vercel (nomes, sem valores):** `CONTAS_WEBHOOK_SECRET`, `CONTAS_USER_ID`, `CRON_SECRET`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CONTAS_API_KEY_MUSE` (chave só do endpoint de pendentes; trocar quando quiser revogar), `APP_URL` (opcional, base do link_pagamento).
 
 **Regras:** o app nunca paga; Gmail só leitura pelo script; repo é público, então nada de faturas reais ou segredos em teste/fixture.
 

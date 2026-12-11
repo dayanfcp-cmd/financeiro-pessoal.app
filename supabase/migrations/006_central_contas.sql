@@ -101,3 +101,19 @@ create table if not exists public.commitment_alerts (
 );
 
 alter table public.commitment_alerts enable row level security;
+
+-- 5. Data da última alteração das contas (usada por /api/contas/pendentes) --
+alter table public.commitments add column if not exists updated_at timestamptz not null default now();
+
+create or replace function public.tocar_updated_at() returns trigger
+language plpgsql as $$
+begin
+  new.updated_at := now();
+  return new;
+end;
+$$;
+
+drop trigger if exists commitments_updated_at on public.commitments;
+create trigger commitments_updated_at
+  before update on public.commitments
+  for each row execute function public.tocar_updated_at();

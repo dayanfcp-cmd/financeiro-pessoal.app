@@ -36,3 +36,15 @@ Para gerar um segredo: `node -e "console.log(require('crypto').randomBytes(32).t
 - `ja_existia`: esse e-mail ou esse código já tinham entrado.
 - `ignorado`: remetente não cadastrado em nenhuma conta fixa.
 - `sem_codigo` / `sem_valor`: o e-mail não trouxe Pix nem código de barras legível; cole à mão no app.
+
+## Endpoint de contas pendentes (para um assistente como o Muse)
+
+`GET /api/contas/pendentes` devolve só as contas pendentes do dono (`CONTAS_USER_ID`), em JSON, sem Pix, código de barras ou dado bancário. Cada conta traz `id`, `descricao`, `valor`, `data_vencimento`, `status` (`pendente`, `vencida` ou `aguardando_fatura`), `link_pagamento` (abre A Pagar no app, com login) e `atualizado_em`.
+
+1. Gere uma chave só para isso:
+   `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`
+2. Na Vercel (Settings > Environment Variables), crie `CONTAS_API_KEY_MUSE` com essa chave e faça um novo deploy.
+3. No assistente, configure a chamada com o header `Authorization: Bearer <chave>` (ou `x-api-key: <chave>`).
+4. Para revogar, troque o valor na Vercel e faça novo deploy; a chave antiga para de funcionar.
+
+A chave não vale para nenhuma outra rota do app.

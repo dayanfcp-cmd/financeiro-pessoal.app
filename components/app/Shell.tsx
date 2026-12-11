@@ -12,13 +12,15 @@ export function Shell({
   onMudarMes,
   onLancar,
   views,
+  abaInicial = "inicio",
 }: {
   mesLabel: string;
   onMudarMes: (delta: number) => void;
   onLancar: () => void;
   views: Record<Tab, React.ReactNode>;
+  abaInicial?: Tab;
 }) {
-  const [tab, setTab] = useState<Tab>("inicio");
+  const [tab, setTab] = useState<Tab>(abaInicial);
   const router = useRouter();
 
   async function handleSair() {

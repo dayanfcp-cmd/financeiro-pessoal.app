@@ -31,6 +31,7 @@ export function AppClient({
   initialRecurringBills,
   initialMonth,
   initialYear,
+  abaInicial,
 }: {
   accounts: Account[];
   cards: Card[];
@@ -41,6 +42,7 @@ export function AppClient({
   initialRecurringBills: RecurringBill[];
   initialMonth: number;
   initialYear: number;
+  abaInicial?: "inicio" | "pagar" | "cartoes" | "mais";
 }) {
   const [month, setMonth] = useState(initialMonth);
   const [year, setYear] = useState(initialYear);
@@ -373,7 +375,7 @@ export function AppClient({
 
   return (
     <>
-      <Shell mesLabel={mesLabel} onMudarMes={mudarMes} onLancar={() => { setSheetView("lancar"); setSheetOpen(true); }} views={views} />
+      <Shell abaInicial={abaInicial} mesLabel={mesLabel} onMudarMes={mudarMes} onLancar={() => { setSheetView("lancar"); setSheetOpen(true); }} views={views} />
       <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)}>
         {sheetView === "lancar" && (
           <LancarForm

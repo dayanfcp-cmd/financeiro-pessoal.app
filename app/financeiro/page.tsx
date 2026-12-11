@@ -4,7 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { garantirContasDoMes } from "@/lib/data/faturas";
 import { AppClient } from "@/components/app/AppClient";
 
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ aba?: string }> }) {
+  const { aba } = await searchParams;
   const user = await getUser();
   if (!user) {
     redirect("/entrar");
@@ -45,6 +46,7 @@ export default async function Home() {
       initialRecurringBills={recurringBills}
       initialMonth={month}
       initialYear={year}
+      abaInicial={aba === "pagar" || aba === "cartoes" || aba === "mais" ? aba : "inicio"}
     />
   );
 }

@@ -13,7 +13,7 @@ export interface Commitment { id:string; user_id:string; nome:string; category_i
   // central de contas (migração 006) — opcionais até a migração rodar
   recurring_bill_id?:string|null; competencia?:string|null; pix_copia_cola?:string|null; linha_digitavel?:string|null;
   beneficiario?:string|null; origem?:"manual"|"pdf"|"email"|"fixa"; aguardando_fatura?:boolean; email_message_id?:string|null;
-  pago_em?:string|null; receipt_id?:string|null; }
+  pago_em?:string|null; receipt_id?:string|null; updated_at?:string; }
 export type FormaPagamento = "pix" | "boleto" | "debito_automatico" | "outro";
 export interface RecurringBill { id:string; user_id:string; nome:string; category_id:string|null; dia_vencimento:number; valor_estimado:number|null; forma:FormaPagamento; remetente_email:string|null; ativo:boolean; }
 export interface Receipt { id:string; user_id:string; storage_path:string; transaction_id:string|null; valor:number|null; data:string|null; estabelecimento:string|null; }

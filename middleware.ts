@@ -2,8 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Rotas que funcionam sem login.
-// /api/contas/entrada e /api/cron se protegem com segredo próprio (script do Google e agendador da Vercel).
-const PUBLICAS = ["/entrar", "/api/auth", "/api/contas/entrada", "/api/cron"];
+// /api/contas/entrada, /api/contas/pendentes e /api/cron se protegem com chave própria (script do Google, assistente externo e agendador da Vercel).
+const PUBLICAS = ["/entrar", "/api/auth", "/api/contas/entrada", "/api/contas/pendentes", "/api/cron"];
 
 /**
  * Renova a sessão do Supabase a cada requisição (Server Components não gravam
