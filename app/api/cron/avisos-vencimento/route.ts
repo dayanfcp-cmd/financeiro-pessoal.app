@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
 
   const admin = createAdminClient();
   const hoje = hojeSaoPaulo();
-  const [ano, mes] = hoje.split("-").map(Number);
+  const [ano, mes, dia] = hoje.split("-").map(Number);
 
   // 1) lugares do mês para quem tem contas fixas
   const { data: donos } = await admin.from("recurring_bills").select("user_id").eq("ativo", true);
@@ -43,6 +43,12 @@ export async function GET(req: NextRequest) {
   for (const u of usuarios) {
     try {
       lugares += await garantirContasDoMes(admin, u, ano, mes);
+      // na última semana do mês, o mês seguinte também: uma fixa do dia 3 precisa existir antes
+      // da virada para o aviso de 3 dias antes e para o Muse (/api/contas/pendentes). Só a partir
+      // do dia 24 para não somar as contas do mês seguinte no "A pagar" da tela Início o mês todo.
+      if (dia >= 24) {
+        lugares += await garantirContasDoMes(admin, u, mes === 12 ? ano + 1 : ano, mes === 12 ? 1 : mes + 1);
+      }
     } catch {
       /* segue para o próximo */
     }
