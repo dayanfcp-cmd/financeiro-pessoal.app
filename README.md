@@ -1,4 +1,4 @@
-# Minha vida financeira
+# Home Care
 
 Plataforma pessoal de controle financeiro — Next.js + Supabase.
 

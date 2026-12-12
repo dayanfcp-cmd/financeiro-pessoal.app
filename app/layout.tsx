@@ -9,13 +9,13 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Minha vida financeira",
-  description: "Sua vida financeira, num lugar só.",
+  title: "Home Care",
+  description: "Finanças, atividades e compras da casa, num lugar só.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Minha vida financeira",
+    title: "Home Care",
   },
 };
 
