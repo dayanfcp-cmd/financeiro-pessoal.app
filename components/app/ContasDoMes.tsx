@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { Icon, PersonArt } from "@/components/icons";
+import { CodigoDeBarras } from "@/components/app/CodigoDeBarras";
+import { linhaParaBarras } from "@/lib/util/boleto";
 import { fmtBRL, fmtDataCurta, visualDaCategoria } from "@/lib/util/format";
 import type { Commitment } from "@/lib/types/database";
 
@@ -179,7 +181,6 @@ function ContaCard({
 }) {
   const [aberto, setAberto] = useState(false);
   const [qr, setQr] = useState<string | null>(null);
-  const [mostrarQr, setMostrarQr] = useState(false);
   const [copiado, setCopiado] = useState<"pix" | "linha" | null>(null);
 
   const dias = diasAte(k.data_vencimento, hoje);
@@ -188,11 +189,12 @@ function ContaCard({
   const urgente = dias <= 0;
 
   useEffect(() => {
-    if (!mostrarQr || !k.pix_copia_cola || qr) return;
-    QRCode.toDataURL(k.pix_copia_cola, { margin: 1, width: 220, color: { dark: "#1d1640", light: "#ffffff" } })
+    if (!aberto || !k.pix_copia_cola || qr) return;
+    // Preto puro e margem de 4 módulos: lê melhor na câmera de outro celular.
+    QRCode.toDataURL(k.pix_copia_cola, { margin: 4, width: 480, errorCorrectionLevel: "M", color: { dark: "#000000", light: "#ffffff" } })
       .then(setQr)
       .catch(() => setQr(null));
-  }, [mostrarQr, k.pix_copia_cola, qr]);
+  }, [aberto, k.pix_copia_cola, qr]);
 
   async function copiar(tipo: "pix" | "linha", texto: string) {
     try {
@@ -205,6 +207,7 @@ function ContaCard({
   }
 
   const temCodigo = Boolean(k.pix_copia_cola || k.linha_digitavel);
+  const barras44 = k.linha_digitavel ? linhaParaBarras(k.linha_digitavel) : null;
 
   return (
     <div className="border-b border-[var(--line)] last:border-0 py-3">
@@ -233,27 +236,21 @@ function ContaCard({
           {k.referencia && <div className="text-[12px] text-[var(--muted)]">Referência {k.referencia}</div>}
 
           {k.pix_copia_cola && (
-            <div className="flex gap-2">
-              <button
-                onClick={() => copiar("pix", k.pix_copia_cola!)}
-                className="flex-1 flex items-center justify-center gap-2 bg-[var(--brand-soft)] text-[var(--brand)] text-[13px] font-bold py-2.5 rounded-[12px]"
-              >
-                <Icon name={copiado === "pix" ? "check" : "copiar"} className="w-[17px] h-[17px]" />
-                {copiado === "pix" ? "Pix copiado" : "Copiar Pix"}
-              </button>
-              <button
-                onClick={() => setMostrarQr((v) => !v)}
-                aria-label="Mostrar QR Code"
-                className="grid place-items-center bg-[var(--surface-2)] text-[var(--brand)] px-3 rounded-[12px]"
-              >
-                <Icon name="qr" className="w-[18px] h-[18px]" />
-              </button>
-            </div>
+            <button
+              onClick={() => copiar("pix", k.pix_copia_cola!)}
+              className="flex items-center justify-center gap-2 bg-[var(--brand-soft)] text-[var(--brand)] text-[13px] font-bold py-2.5 rounded-[12px]"
+            >
+              <Icon name={copiado === "pix" ? "check" : "copiar"} className="w-[17px] h-[17px]" />
+              {copiado === "pix" ? "Pix copiado" : "Copiar Pix"}
+            </button>
           )}
-          {mostrarQr && qr && (
-            <div className="self-center bg-white border border-[var(--line)] rounded-2xl p-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={qr} alt="QR Code do Pix" width={200} height={200} />
+          {k.pix_copia_cola && qr && (
+            <div className="self-center flex flex-col items-center gap-1.5 max-w-full">
+              <div className="bg-white border border-[var(--line)] rounded-2xl p-2 max-w-full">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={qr} alt="QR Code do Pix" width={220} height={220} className="block w-[220px] max-w-full h-auto" />
+              </div>
+              <div className="text-[11.5px] text-[var(--muted)] text-center">Leia com a câmera ou o app do banco</div>
             </div>
           )}
 
@@ -270,6 +267,14 @@ function ContaCard({
                 <span className="block text-[11px] text-[var(--muted)] num break-all">{formatarLinha(k.linha_digitavel)}</span>
               </span>
             </button>
+          )}
+          {k.linha_digitavel && barras44 && (
+            <div className="flex flex-col gap-1.5 min-w-0">
+              <div className="bg-white border border-[var(--line)] rounded-2xl px-1 py-3">
+                <CodigoDeBarras codigo44={barras44} />
+              </div>
+              <div className="text-[11.5px] text-[var(--muted)] text-center">Para ler, deite o celular e aumente o brilho</div>
+            </div>
           )}
 
           {!temCodigo && (
