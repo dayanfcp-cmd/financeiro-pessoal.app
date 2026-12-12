@@ -22,7 +22,7 @@ Este arquivo é o caderno de passagem entre os agentes de IA que trabalham no pr
 - `components/app/Shell.tsx`: menu lateral do Financeiro mostra "Home Care"; o rótulo do topo no celular virou "Home Care · Financeiro".
 - `README.md`: título.
 
-**Endereço:** novo domínio `homecare-kad.vercel.app` adicionado ao mesmo projeto da Vercel (se não estiver lá, ver Domains do projeto). O endereço antigo `financeiro-pessoal-app-six.vercel.app` continua no projeto e NÃO deve ser removido: o conector do Muse (`/api/contas/pendentes`, `/openapi`, `/pagar`) e o `APP_URL` do script do Gmail usam ele.
+**Endereço:** sugerido `homecare-kad.vercel.app`, adicionado pelo Dayan em Vercel > projeto > Settings > Domains (confira lá qual ficou). O endereço antigo `financeiro-pessoal-app-six.vercel.app` continua no projeto e NÃO deve ser removido: o conector do Muse (`/api/contas/pendentes`, `/openapi`, `/pagar`) e o `APP_URL` do script do Gmail usam ele.
 
 **Riscos:** quem já instalou o atalho no celular continua vendo o nome antigo até remover e adicionar de novo. O nome do projeto e do repositório não mudaram.
 
