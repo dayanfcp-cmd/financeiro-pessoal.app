@@ -20,7 +20,7 @@ export interface Receipt { id:string; user_id:string; storage_path:string; trans
 
 /* ===================== Home Care (KAD) — multi-usuário ===================== */
 export type HouseholdRole = "dono" | "membro";
-export type ModuloId = "financeiro" | "atividades" | "usuarios";
+export type ModuloId = "financeiro" | "atividades" | "usuarios" | "ar";
 export type Recorrencia = "diario" | "semanal" | "personalizado";
 export type ActivityType = "normal" | "flex";
 export type ActivityPeriod = "matutino" | "vespertino" | "noturno";

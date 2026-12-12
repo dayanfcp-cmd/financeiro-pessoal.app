@@ -10,9 +10,10 @@ import type { Profile } from "@/lib/types/database";
 const MODULOS_DISPONIVEIS = [
   { id: "financeiro", label: "Financeiro" },
   { id: "atividades", label: "Atividades" },
+  { id: "ar", label: "Ar-condicionado" },
   { id: "usuarios", label: "Usuários" },
 ];
-const MOD_STYLE: Record<string, string> = { financeiro: "bg-[#ECE8FF] text-[#4E31C9]", atividades: "bg-[#DFF5EC] text-[#0B7A57]", usuarios: "bg-[#FBF1DD] text-[#8a5c10]" };
+const MOD_STYLE: Record<string, string> = { financeiro: "bg-[#ECE8FF] text-[#4E31C9]", atividades: "bg-[#DFF5EC] text-[#0B7A57]", usuarios: "bg-[#FBF1DD] text-[#8a5c10]", ar: "bg-[#E1F1FC] text-[#1A63A8]" };
 
 export function UsuariosClient({ meuId, souDono, membrosIniciais }: { meuId: string; souDono: boolean; membrosIniciais: Profile[]; }) {
   const router = useRouter(); const [membros] = useState(membrosIniciais); const [sheet, setSheet] = useState<"nenhum" | "novo" | { editando: Profile }>("nenhum");
