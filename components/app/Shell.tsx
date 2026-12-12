@@ -52,7 +52,7 @@ export function Shell({
           <span className="w-[30px] h-[30px] rounded-[9px] brand-gradient grid place-items-center text-white">
             <Icon name="carteira" className="w-[17px] h-[17px]" />
           </span>
-          Minha vida financeira
+          Home Care
         </div>
         {itens.map((it) => (
           <button
@@ -95,7 +95,7 @@ export function Shell({
             </button>
           </div>
           <div className="text-[12px] tracking-[0.14em] uppercase text-[var(--muted)] font-bold">
-            Minha vida financeira
+            Home Care · Financeiro
           </div>
           <div className="flex items-center justify-between mt-0.5">
             <h1 className="text-[22px] md:text-[26px] font-extrabold tracking-tight truncate">{mesLabel}</h1>

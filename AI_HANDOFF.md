@@ -13,6 +13,23 @@ Este arquivo é o caderno de passagem entre os agentes de IA que trabalham no pr
 
 ---
 
+## 2026-12-12 — Claude
+
+**Tarefa:** Renomear o app para Home Care e dar um endereço novo na Vercel (branch `feat/nome-home-care`).
+
+**Alterações:**
+- `app/layout.tsx` e `public/manifest.json`: título, nome e nome curto do PWA agora "Home Care" (atalho na tela inicial do celular). Descrição genérica da casa.
+- `components/app/Shell.tsx`: menu lateral do Financeiro mostra "Home Care"; o rótulo do topo no celular virou "Home Care · Financeiro".
+- `README.md`: título.
+
+**Endereço:** sugerido `homecare-kad.vercel.app`, adicionado pelo Dayan em Vercel > projeto > Settings > Domains (confira lá qual ficou). O endereço antigo `financeiro-pessoal-app-six.vercel.app` continua no projeto e NÃO deve ser removido: o conector do Muse (`/api/contas/pendentes`, `/openapi`, `/pagar`) e o `APP_URL` do script do Gmail usam ele.
+
+**Riscos:** quem já instalou o atalho no celular continua vendo o nome antigo até remover e adicionar de novo. O nome do projeto e do repositório não mudaram.
+
+**Próximo passo:** depois do merge, o Dayan pode trocar o `APP_URL` do Apps Script e a URL do conector no Muse para o novo endereço quando quiser (opcional enquanto o antigo existir).
+
+---
+
 ## 2026-12-11 — Claude
 
 **Tarefa:** Mostrar o QR Code do Pix (e o código de barras do boleto) direto no card da conta em A pagar, para ler com a câmera de outro celular (branch `feat/qr-pix-nas-contas`).

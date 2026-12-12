@@ -1,7 +1,7 @@
 {
-  "name": "Minha vida financeira",
-  "short_name": "Financeiro",
-  "description": "Sua vida financeira, num lugar só.",
+  "name": "Home Care",
+  "short_name": "Home Care",
+  "description": "Finanças, atividades e compras da casa, num lugar só.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F5F4FB",
