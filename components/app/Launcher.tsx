@@ -7,6 +7,7 @@ import { Icon } from "@/components/icons";
 const MODULOS: Record<string, { label: string; desc: string; icone: string; rota: string; grad: string }> = {
   financeiro: { label: "Financeiro", desc: "Contas, cartões, compromissos", icone: "carteira", rota: "/financeiro", grad: "linear-gradient(150deg,#8A6BFF 0%,#6C4BF4 52%,#4E31C9 100%)" },
   atividades: { label: "Atividades", desc: "Tarefas de casa, em dupla", icone: "check", rota: "/atividades", grad: "linear-gradient(150deg,#3FCB9C 0%,#12A87A 55%,#0B7A57 100%)" },
+  ar: { label: "Ar-condicionado", desc: "Ligar, desligar e temperatura", icone: "floco", rota: "/ar", grad: "linear-gradient(150deg,#6EC3F5 0%,#2D8FD6 55%,#1A63A8 100%)" },
   usuarios: { label: "Usuários", desc: "Quem acessa o quê", icone: "usuarios", rota: "/usuarios", grad: "linear-gradient(150deg,#F4B860 0%,#CF8A1C 55%,#9C6710 100%)" },
 };
 

@@ -13,6 +13,29 @@ Este arquivo é o caderno de passagem entre os agentes de IA que trabalham no pr
 
 ---
 
+## 2026-12-12 — Claude
+
+**Tarefa:** Novo módulo Ar-condicionado (Samsung WindFree via SmartThings), branch `feat/ar-condicionado`.
+
+**Decisões:**
+- API oficial do SmartThings. PAT vale só 24h, então é OAuth (app OAuth-In criado pelo dono no CLI) com refresh token. O refresh token troca a cada uso: sempre gravar o par novo.
+- Tokens ficam em `smartthings_conexao` (um por casa), RLS ligada sem política: só o servidor (service role) acessa. Navegador nunca vê token.
+- Novo id de módulo `ar` em `profiles.modulos` (liga em Usuários).
+
+**Alterações:**
+- `supabase/migrations/007_ar_condicionado.sql` (tabela nova).
+- `lib/server/smartthings.ts`: OAuth, renovação, lista de ares (`capability=airConditionerMode`), status e comandos (switch, thermostatCoolingSetpoint, airConditionerMode, airConditionerFanMode, custom.airConditionerOptionalMode para WindFree).
+- Rotas `app/api/ar` (GET lista, DELETE desconecta), `/conectar`, `/callback` (state em cookie), `/comando` (POST validado: temperatura 16 a 30).
+- Tela `app/ar` + `components/app/ArClient.tsx`: cartão por aparelho, liga/desliga, temperatura (+/−, envia após 0,7s), modo, ventilação, WindFree; 1 coluna no celular, 2 no computador; atualiza a cada 30s.
+- `Launcher.tsx`, `UsuariosClient.tsx`, `icons.tsx` (ícone `floco`), `lib/types/database.ts`.
+- Passo a passo do dono: `scripts/smartthings/LEIA-ME.md`.
+
+**Pendências:** dono criar o app OAuth-In, colar `SMARTTHINGS_CLIENT_ID`/`SMARTTHINGS_CLIENT_SECRET` na Vercel, rodar a migração 007, ligar o módulo para si e conectar. Não testado contra um aparelho real (sem credenciais aqui).
+
+**Riscos:** se `profiles.modulos` tiver check constraint no banco, incluir `ar`. Nomes de modos do WindFree podem variar por modelo; a tela mostra só os que o aparelho informa e que têm tradução.
+
+---
+
 ## 2026-12-11 — Claude
 
 **Tarefa:** Mostrar o QR Code do Pix (e o código de barras do boleto) direto no card da conta em A pagar, para ler com a câmera de outro celular (branch `feat/qr-pix-nas-contas`).
